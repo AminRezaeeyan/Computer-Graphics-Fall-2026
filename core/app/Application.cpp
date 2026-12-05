@@ -32,7 +32,7 @@ bool isRoot(const std::filesystem::path& p) {
     std::error_code ec;
     return std::filesystem::exists(p / "city" / "layout.json", ec);
 }
-// Searches the current directory and its parents for the project root.
+
 std::filesystem::path searchUpwards(std::filesystem::path p) {
     std::error_code ec;
     p = std::filesystem::absolute(p, ec);
@@ -126,7 +126,6 @@ void Application::loadCity() {
     glGetError();  // GL_MULTISAMPLE is unknown to some 1.1 drivers
 
     const auto start = std::chrono::steady_clock::now();
-    // Builds the city environment and initializes its associated systems.
     city_.build(layout_, registry_, root_, collisions_);
     life_.build(layout_);
     sky_.init(city_.materials().glow);
@@ -155,7 +154,7 @@ void Application::startZones() {
         zones_.back()->start();
     }
 }
-// Selects the initial camera position based on the provided options.
+
 void Application::placeCamera() {
     if (options_.camera) {
         const auto& c = *options_.camera;
@@ -363,7 +362,7 @@ void Application::jumpTo(float x, float z) {
 // --------------------------------------------------------------------------
 // Rendering
 // --------------------------------------------------------------------------
-// Checks whether a plot falls within the camera's viewing frustum.
+
 bool Application::visible(const PlotLayout& plot) const {
     // Frustum test of the plot's box in clip space: invisible when all eight
     // corners are outside the same clip plane.
@@ -512,7 +511,6 @@ int Application::run() {
         last = now;
         // The world moves by a steady step, not by every wobble of the frame time;
         // zones and the city clock get the same step as the camera.
-        // Determines the time step used to update the simulation.
         dt_ = options_.fixedDt ? *options_.fixedDt : benching ? 1.0f / 60.0f : timer.advance(real);
         if (benching && frame_ > kBenchWarmup) {
             frameMs.push_back(real * 1000.0);
