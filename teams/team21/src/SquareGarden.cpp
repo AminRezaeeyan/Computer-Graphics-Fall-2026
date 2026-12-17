@@ -91,16 +91,16 @@ void shrubCanopy() {
 }
 void flowerBloom(float x, float baseY, float z,
                  float halfWidth, float halfDepth,
-                 float height, Color petals) {
+                 float height, Color petals, float sway = 0) {
     color(petals);
 
     glVertex3f(x - halfWidth, baseY, z - halfDepth);
-    glVertex3f(x, baseY + height, z);
+    glVertex3f(x + sway, baseY + height, z);
     glVertex3f(x + halfWidth, baseY, z - halfDepth);
 
     glVertex3f(x - halfWidth, baseY, z + halfDepth);
     glVertex3f(x + halfWidth, baseY, z + halfDepth);
-    glVertex3f(x, baseY + height, z);
+    glVertex3f(x + sway, baseY + height, z);
 }
 
 void planter(const Bed& bed) {
@@ -117,29 +117,33 @@ void planter(const Bed& bed) {
         shrubCanopy();
         glPopMatrix();
     }
+}
+
+void swayingFlowers(float time, float wind) {
     glNormal3f(0, 1, 0);
-glBegin(GL_TRIANGLES);
-
-for (float side : {-1.0f, 1.0f}) {
-    for (int flower = -2; flower <= 2; ++flower) {
-        const float x = bed.x + flower * bed.width / 7;
-        const float z = bed.z + side * (bed.depth / 2 - 0.36f);
-
-        flowerBloom(
-            x, 0.68f, z,
-            0.15f, 0.12f, 0.16f,
-            flower % 2 == 0 ? flowerYellow : flowerRed
-        );
+    glBegin(GL_TRIANGLES);
+    for (const Bed& bed : beds) {
+        for (float side : {-1.0f, 1.0f}) {
+            for (int flower = -2; flower <= 2; ++flower) {
+                const float x = bed.x + flower * bed.width / 7;
+                const float z = bed.z + side * (bed.depth / 2 - 0.36f);
+                const float sway = 0.055f * wind * std::sin(3 * time - x);
+                flowerBloom(x, 0.68f, z, 0.15f, 0.12f, 0.16f,
+                            flower % 2 == 0 ? flowerYellow : flowerRed, sway);
+            }
+        }
     }
+    glEnd();
 }
 
-glEnd();
-}
-
-void plazaLamp(const Appearance& appearance) {
+void plazaLamp(const Appearance& appearance, float angle) {
     box(0, 0.14f, 0, 0.46f, 0.28f, 0.46f, baseStone);
     box(0, 1.49f, 0, 0.13f, 2.5f, 0.13f, metal);
     box(0, 2.78f, 0.27f, 0.10f, 0.12f, 0.57f, metal);
+    glTranslatef(0, 2.72f, 0.54f);
+    glRotatef(angle, 0, 0, 1);
+    glTranslatef(0, -2.99f, -0.54f);
+    box(0, 2.86f, 0.54f, 0.036f, 0.27f, 0.036f, bronze);
     box(0, 2.66f, 0.54f, 0.44f, 0.13f, 0.44f, metal);
     glow(appearance, Accent::lens);
     box(0, 2.49f, 0.54f, 0.35f, 0.22f, 0.35f, trim);
@@ -563,12 +567,7 @@ void drawLayeredTree(const Tree& tree) {
 }
 
 void matureTree(const Tree& tree) {
-    if (tree.base < 0.5f) {
-        treeWell(tree);
-    }
-
     glPushMatrix();
-    glTranslatef(tree.x, tree.base, tree.z);
     glRotatef(tree.yaw, 0, 1, 0);
 
     if (tree.branching) {
@@ -628,13 +627,61 @@ void addCenteredCollider(
 
 }  // namespace
 
+void GardenMotion::init() {
+    treeLists = glGenLists(std::size(trees));
+    if (!treeLists) return;
+    for (GLuint i = 0; i < std::size(trees); ++i) {
+        glNewList(treeLists + i, GL_COMPILE);
+        matureTree(trees[i]);
+        glEndList();
+    }
+}
+
+GardenMotion::~GardenMotion() {
+    if (treeLists) glDeleteLists(treeLists, std::size(trees));
+}
+
+void GardenMotion::draw(float time, float wind, const Appearance& appearance) const {
+    glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    for (GLuint i = 0; i < std::size(trees); ++i) {
+        const auto& tree = trees[i];
+        glPushMatrix();
+        glTranslatef(tree.x, tree.base, tree.z);
+        glRotatef(1.6f * wind * std::sin(1.75f * time - tree.x * 0.18f), 0, 0, 1);
+        if (treeLists) glCallList(treeLists + i);
+        else matureTree(tree);
+        glPopMatrix();
+    }
+    glPopAttrib();
+    swayingFlowers(time, wind);
+
+    constexpr float period = 2.6f;
+    int index = 0;
+    for (float side : {-1.0f, 1.0f}) {
+        for (float z : lampRows) {
+            glPushMatrix();
+            glTranslatef(side * 5.5f, 0, z);
+            glRotatef(side * -90, 0, 1, 0);
+            glScalef(1, z == 8 ? 0.93f : 1.0f, 1);
+            const float phase = index++ * tau / 6;
+            const float angle = 12 * wind * std::sin(tau * time / period + phase);
+            plazaLamp(appearance, angle);
+            glPopMatrix();
+        }
+    }
+}
+
 void drawSquareGarden(const Appearance& appearance) {
     // Plants use closed meshes and the beds face upward.
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
     for (const Bed& bed : beds) planter(bed);
-    for (const Tree& tree : trees) matureTree(tree);
+    for (const Tree& tree : trees) {
+        if (tree.base < 0.5f) treeWell(tree);
+    }
     glPopAttrib();
     pavingRing(fountainX, fountainZ, 3.24f, 4.0f);
     fountain(appearance);
@@ -657,14 +704,6 @@ void drawSquareGarden(const Appearance& appearance) {
     }
 
     for (float side : {-1.0f, 1.0f}) {
-        for (float z : lampRows) {
-            glPushMatrix();
-            glTranslatef(side * 5.5f, 0, z);
-            glRotatef(side * -90, 0, 1, 0);
-            glScalef(1, z == 8 ? 0.93f : 1.0f, 1);
-            plazaLamp(appearance);
-            glPopMatrix();
-        }
         glPushMatrix();
         glTranslatef(side * 26, 0, -40.5f);
         glRotatef(180, 0, 1, 0);

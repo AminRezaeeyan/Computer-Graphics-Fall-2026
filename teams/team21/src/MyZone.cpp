@@ -73,6 +73,7 @@ public:
         addPalaceColliders(ctx);
         addCivicColliders(ctx);
         addGardenColliders(ctx);
+        garden_.init();
 
         scenery_ = glGenLists(listCount);
         if (scenery_ == 0) return;
@@ -115,6 +116,7 @@ public:
         }
         drawClockHands(seconds_);
         drawFlag(time_, wind_);
+        garden_.draw(time_, wind_, {night_});
     }
 
 private:
@@ -125,6 +127,7 @@ private:
         drawSquareGarden(appearance);
     }
 
+    GardenMotion garden_;
     GLuint scenery_ = 0;
     bool night_ = false;
     bool cityMode_ = false;
