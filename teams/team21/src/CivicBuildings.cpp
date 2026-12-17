@@ -1,6 +1,12 @@
 #include "CivicBuildings.h"
 #include "Geometry.h"
 #include "Palace.h"
+#include "Motion.h"
+
+#include <algorithm>
+#include <cmath>
+#include <fstream>
+#include <stdexcept>
 
 namespace team21 {
 namespace {
@@ -43,20 +49,28 @@ void museumLid() {
 
 void outdoorDisplay() {
     box(0, 0.12f, 0, 2.45f, 0.24f, 1.6f, baseStone);
-    scaledBox(0, 0.52f, 0, 1.55f, 0.8f, 0.78f, stone);
-    box(0, 0.98f, 0.37f, 1.52f, 0.14f, 0.21f, metal);
-    for (float x : {-0.57f, 0.57f}) {
-        box(x, 1.17f, -0.21f, 0.105f, 0.54f, 0.105f, metal);
+    // Hollow stone pedestal with clearance for the lowered model.
+    for (float side : {-1.0f, 1.0f}) {
+        scaledBox(side * 0.73f, 0.63f, 0, 0.12f, 0.78f, 0.94f, stone);
+        box(0, 0.63f, side * 0.43f, 1.35f, 0.78f, 0.08f, stone);
     }
-    // Rotate the display lid around its rear hinge.
-    glPushMatrix();
-    glTranslatef(0, 1.13f, 0);
-    constexpr float hingeZ = 0.5f;
-    glTranslatef(0, 0, hingeZ);  // T(p)
-    glRotatef(30, 1, 0, 0);     // R
-    glTranslatef(0, 0, -hingeZ); // T(-p)
-    museumLid();
-    glPopMatrix();
+    box(0, 1.01f, -0.50f, 1.82f, 0.08f, 0.08f, metal);
+}
+
+void miniature() {
+    box(0, 0, 0, 0.70f, 0.06f, 0.30f, copper);
+    box(0, 0.13f, 0, 0.66f, 0.20f, 0.22f, stone);
+    box(0, 0.245f, 0, 0.68f, 0.033f, 0.24f, roof);
+    box(0, 0.39f, 0, 0.15f, 0.32f, 0.16f, trim);
+    box(0, 0.56f, 0, 0.19f, 0.044f, 0.19f, copper);
+    for (float side : {-1.0f, 1.0f}) {
+        box(side * 0.27f, 0.13f, 0.10f, 0.115f, 0.21f, 0.09f, trim);
+        box(0, 0.464f, side * 0.083f, 0.102f, 0.102f, 0.01f, metal);
+        box(0, 0.464f, side * 0.09f, 0.064f, 0.064f, 0.01f, trim);
+    }
+    glTranslatef(0, 0.58f, 0);
+    color(copper);
+    citylab::shapes::cone(0.09f, 0.09f, 6);
 }
 
 void serviceDoor() {
@@ -216,6 +230,60 @@ void pavilion(float x, bool museum, const Appearance& appearance) {
 }
 
 }  // namespace
+
+void Exhibit::init(const citylab::Context& ctx) {
+    // Columns are seconds, hinge degrees, platform lift in metres and yaw degrees.
+    std::ifstream file(ctx.assetPath("assets/exhibit.txt"));
+    Keyframe key{};
+    while (file >> key.time >> key.lid >> key.lift >> key.yaw) {
+        if (keys.empty() ? key.time != 0 : key.time <= keys.back().time)
+            throw std::runtime_error("Exhibit times must increase from zero");
+        keys.push_back(key);
+    }
+    if (!file.eof() || keys.size() < 4) throw std::runtime_error("Invalid exhibit keyframes");
+    reset();
+}
+
+void Exhibit::reset() {
+    holdOpen = false;
+    elapsed = 0;
+    pose = keys.front();
+}
+
+void Exhibit::activate() {
+    // During the closed dwell M launches a show immediately. Otherwise
+    // it toggles a hold at the end of the turn for close inspection.
+    if (elapsed >= keys[keys.size() - 2].time) reset();
+    else holdOpen = !holdOpen;
+}
+
+void Exhibit::update(float dt) {
+    const float showcaseEnd = keys[keys.size() - 4].time;
+    if (holdOpen && elapsed <= showcaseEnd) elapsed = std::min(elapsed + dt, showcaseEnd);
+    else elapsed = std::fmod(elapsed + dt, keys.back().time);
+    const auto next = std::upper_bound(keys.begin(), keys.end(), elapsed,
+        [](float t, const Keyframe& key) { return t < key.time; });
+    const auto& a = *(next - 1);
+    const auto& b = *next;
+    const float u = ease((elapsed - a.time) / (b.time - a.time));
+    pose = {elapsed, a.lid + (b.lid - a.lid) * u, a.lift + (b.lift - a.lift) * u,
+            a.yaw + (b.yaw - a.yaw) * u};
+}
+
+void Exhibit::draw() const {
+    glPushMatrix();
+    glTranslatef(-17, 0, 35.5f);
+    glPushMatrix();
+    glTranslatef(0, 1.13f, -0.5f);
+    glRotatef(-pose.lid, 1, 0, 0);
+    glTranslatef(0, 0, 0.5f);
+    museumLid();
+    glPopMatrix();
+    glTranslatef(0, 0.31f + pose.lift, 0);
+    glRotatef(pose.yaw, 0, 1, 0);
+    miniature();
+    glPopMatrix();
+}
 
 void drawCivicBuildings(const Appearance& appearance) {
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);

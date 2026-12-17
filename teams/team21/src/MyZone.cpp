@@ -71,6 +71,7 @@ public:
     }
 
     void init(citylab::Context& ctx) override {
+        exhibit_.init(ctx);
         reset();
         addPalaceColliders(ctx);
         addCivicColliders(ctx);
@@ -90,6 +91,7 @@ public:
     }
 
     void reset() override {
+        exhibit_.reset();
         doors_ = {};
         fountain_.reset();
         time_ = 0;
@@ -100,6 +102,7 @@ public:
     }
 
     void onKey(int key) override {
+        if (key == 'm') exhibit_.activate();
         if (key == 'o') doors_.reverse();
         if (key == 'f') fountain_.togglePattern();
         if (key == 't') cityMode_ = !cityMode_;
@@ -108,6 +111,7 @@ public:
     void update(const citylab::Frame& frame) override {
         time_ = static_cast<float>(frame.time);
         wind_ = 1 + 0.28f * std::sin(0.81f * time_) + 0.14f * std::sin(1.73f * time_);
+        exhibit_.update(frame.dt);
         doors_.update(frame.dt);
         fountain_.update(frame.dt, wind_);
         const double elapsed = clockOrigin_ + frame.time;
@@ -122,6 +126,7 @@ public:
         } else {
             drawScenery(ctx.plot(), {night_});
         }
+        exhibit_.draw();
         drawPalaceDoors(doors_.angle);
         fountain_.draw(night_);
         drawClockHands(seconds_);
@@ -137,6 +142,7 @@ private:
         drawSquareGarden(appearance);
     }
 
+    Exhibit exhibit_;
     PalaceDoors doors_;
     Fountain fountain_;
     GardenMotion garden_;
