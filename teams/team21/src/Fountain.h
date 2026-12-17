@@ -14,7 +14,7 @@ public:
     void reset();
     void togglePattern() { alternating = !alternating; }
     void update(float dt, float wind);
-    void draw(bool night) const;
+    void draw(bool night, bool distant) const;
 
 private:
     struct Drop {

@@ -103,10 +103,14 @@ void flowerBloom(float x, float baseY, float z,
     glVertex3f(x + sway, baseY + height, z);
 }
 
-void planter(const Bed& bed) {
+void planter(const Bed& bed, bool distant) {
     box(bed.x, 0.28f, bed.z, bed.width, 0.56f, bed.depth, baseStone);
     box(bed.x, 0.56f, bed.z, bed.width + 0.13f, 0.12f, bed.depth + 0.13f, trim);
     rectangle(bed.x, 0.625f, bed.z, bed.width - 0.35f, bed.depth - 0.35f, soil);
+    if (distant) {
+        box(bed.x, 0.85f, bed.z, bed.width - 0.6f, 0.53f, 1.04f, foliage);
+        return;
+    }
     for (int plant = -1; plant <= 1; ++plant) {
         if (plant == 0 && bed.hasTree) continue;
         const float spread = 0.27f * bed.width * plant;
@@ -318,13 +322,22 @@ void fountain(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(fountainX, 0.055f, fountainZ);
     glScalef(basinScale, 1, basinScale);
-    revolvedBasin();
+    if (appearance.distant) {
+        color(baseStone);
+        citylab::shapes::cylinder(3.22f, 0.34f, 20, false);
+        glTranslatef(0, 0.34f, 0);
+        color(trim);
+        citylab::shapes::cylinder(3.12f, 0.12f, 20);
+        glTranslatef(0, -0.34f, 0);
+    } else {
+        revolvedBasin();
+    }
     glTranslatef(0, 0.463f, 0);
     glow(appearance, Accent::water);
     color(water);
     citylab::shapes::disk(2.84f, 24);
     glow(appearance, Accent::off);
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; !appearance.distant && i < 8; ++i) {
         const float angle = tau * i / 8;
         glPushMatrix();
         glTranslatef(2.58f / basinScale * std::cos(angle), 0, 2.58f / basinScale * std::sin(angle));
@@ -344,7 +357,7 @@ void fountain(const Appearance& appearance) {
     citylab::shapes::cylinder(0.84f, 0.13f, 14);
     glTranslatef(0, 0.13f, 0);
     color(trim);
-    citylab::shapes::torus(0.73f, 0.13f, 16, 5);
+    if (!appearance.distant) citylab::shapes::torus(0.73f, 0.13f, 16, 5);
     color(water);
     glow(appearance, Accent::water);
     citylab::shapes::cylinder(0.68f, 0.025f, 14);
@@ -666,8 +679,15 @@ void GardenMotion::draw(float time, float wind, const Appearance& appearance) co
         glPushMatrix();
         glTranslatef(tree.x, tree.base, tree.z);
         glRotatef(1.6f * wind * std::sin(1.75f * time - tree.x * 0.18f), 0, 0, 1);
-        if (treeLists) glCallList(treeLists + i);
-        else matureTree(tree);
+        if (appearance.distant) {
+            box(0, tree.height * 0.30f, 0, 0.46f, tree.height * 0.6f, 0.46f, bark);
+            crownLobe(0, tree.height * 0.74f, 0, tree.spread, tree.height * 0.26f,
+                      tree.spread * 0.85f, foliage);
+        } else if (treeLists) {
+            glCallList(treeLists + i);
+        } else {
+            matureTree(tree);
+        }
         glPopMatrix();
     }
     glPopAttrib();
@@ -694,23 +714,40 @@ void drawSquareGarden(const Appearance& appearance) {
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
-    for (const Bed& bed : beds) planter(bed);
+    for (const Bed& bed : beds) planter(bed, appearance.distant);
     for (const Tree& tree : trees) {
-        if (tree.base < 0.5f) treeWell(tree);
+        if (!appearance.distant && tree.base < 0.5f) treeWell(tree);
     }
     glPopAttrib();
     pavingRing(fountainX, fountainZ, 3.24f * basinScale, 4.35f);
     fountain(appearance);
-    sundial();
+    if (appearance.distant) {
+        box(sundialX, 0.24f, sundialZ, 2.6f, 0.4f, 2.6f, baseStone);
+        box(sundialX, 0.86f, sundialZ, 0.8f, 0.88f, 0.8f, stone);
+        box(sundialX, 1.34f, sundialZ, 1.7f, 0.12f, 1.7f, bronze);
+    } else {
+        sundial();
+    }
     for (const auto& position : bollards) bollard(position, appearance);
     for (float side : {-1.0f, 1.0f}) {
-        cypress(side * 21, 6.1f, 4.7f);
-        cypress(side * 33, -2.0f, 5.2f);
-        cypress(side * 7.5f, -35.0f, 4.0f);
+        if (appearance.distant) {
+            for (auto position : {glm::vec3{21, 4.7f, 6.1f}, glm::vec3{33, 5.2f, -2},
+                                  glm::vec3{7.5f, 4, -35}}) {
+                glPushMatrix();
+                glTranslatef(side * position.x, 0.52f, position.z);
+                color(cypressGreen);
+                citylab::shapes::cone(0.86f, position.y, 6);
+                glPopMatrix();
+            }
+        } else {
+            cypress(side * 21, 6.1f, 4.7f);
+            cypress(side * 33, -2.0f, 5.2f);
+            cypress(side * 7.5f, -35.0f, 4.0f);
+        }
         ironRailing(side * 25.0f, 47.15f, 16.0f);
         seatingBay(side);
         flowerIsland(side * islandX);
-        litterBin(side * binX);
+        if (!appearance.distant) litterBin(side * binX);
 
         // Dark stone borders lead from the crosswalk to the palace stair.
         rectangle(side * 4.02f, 0.061f, 12.8f, 0.28f, 24.9f, borderPaving);
@@ -750,7 +787,7 @@ void drawSquareGarden(const Appearance& appearance) {
         glEnd();
         glPopMatrix();
     }
-    drawGroundAccents(appearance.night);
+    if (!appearance.distant || appearance.night) drawGroundAccents(appearance.night);
 }
 
 void addGardenColliders(citylab::Context& ctx) {

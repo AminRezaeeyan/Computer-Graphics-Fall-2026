@@ -46,7 +46,7 @@ void drawSquare(const citylab::PlotInfo& plot) {
     rectangle(0, path, -44, plot.width - 8, 3.2f, paving);
 }
 
-constexpr GLsizei listCount = 2;
+constexpr GLsizei listCount = 4;
 
 double localClockSeconds() {
     using namespace std::chrono;
@@ -84,12 +84,11 @@ public:
         if (scenery_ == 0) return;
 
         // Record static day and night scenery so each draw replays a flat list.
-        glNewList(scenery_, GL_COMPILE);
-        drawScenery(ctx.plot(), {false});
-        glEndList();
-        glNewList(scenery_ + 1, GL_COMPILE);
-        drawScenery(ctx.plot(), {true});
-        glEndList();
+        for (GLuint i = 0; i < listCount; ++i) {
+            glNewList(scenery_ + i, GL_COMPILE);
+            drawScenery(ctx.plot(), {bool(i & 1), bool(i & 2)});
+            glEndList();
+        }
     }
 
     void reset() override {
@@ -99,6 +98,7 @@ public:
         fountain_.reset();
         time_ = 0;
         wind_ = 1;
+        distant_ = false;
         cityMode_ = false;
         pending_ = {};
         localSeconds_ = localClockSeconds();
@@ -134,23 +134,27 @@ public:
         if (std::abs(wall - localSeconds_) > 0.10) localSeconds_ = wall;
         seconds_ = static_cast<float>(cityMode_ ? std::fmod(frame.timeOfDay * 3600.0, dialPeriod)
                                                : localSeconds_);
+        // Hysteresis prevents repeated detail changes near the viewing threshold.
+        const float distance = glm::length(frame.cameraPosition);
+        distant_ = distance > (distant_ ? 74.0f : 82.0f);
         night_ = frame.daylight < nightDaylightThreshold;
     }
 
     void draw(const citylab::Context& ctx) const override {
+        const Appearance appearance{night_, distant_};
         if (night_) enableNightLights();
         if (scenery_ != 0) {
-            glCallList(scenery_ + (night_ ? 1 : 0));
+            glCallList(scenery_ + (distant_ ? 2 : 0) + (night_ ? 1 : 0));
         } else {
-            drawScenery(ctx.plot(), {night_});
+            drawScenery(ctx.plot(), appearance);
         }
         flight_.draw();
         exhibit_.draw();
         drawPalaceDoors(doors_.angle);
-        fountain_.draw(night_);
+        fountain_.draw(night_, distant_);
         drawClockHands(seconds_);
         drawFlag(time_, wind_);
-        garden_.draw(time_, wind_, {night_});
+        garden_.draw(time_, wind_, appearance);
     }
 
 private:
@@ -167,6 +171,7 @@ private:
     Fountain fountain_;
     GardenMotion garden_;
     GLuint scenery_ = 0;
+    bool distant_ = false;
     bool night_ = false;
     bool cityMode_ = false;
     struct Commands {

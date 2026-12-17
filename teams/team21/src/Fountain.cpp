@@ -110,7 +110,7 @@ void Fountain::update(float dt, float wind) {
     shapeStreams(acceleration);
 }
 
-void Fountain::draw(bool night) const {
+void Fountain::draw(bool night, bool distant) const {
     glPushMatrix();
     glTranslatef(fountainX, 0, fountainZ);
     glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
@@ -135,13 +135,19 @@ void Fountain::draw(bool night) const {
         }
     }
     glEnd();
-    glBegin(GL_TRIANGLES);
+    // At a distance the droplets are subpixel. Batch them as short streaks.
+    glBegin(distant ? GL_LINES : GL_TRIANGLES);
     for (const auto& drop : drops) {
         const float age = drop.age / drop.lifetime;
         const auto& p = drop.position;
         const glm::vec3 tail = p - 0.031f * drop.velocity;
         const float radius = 0.034f - 0.017f * age;
         glColor3f(brightness * (0.46f + 0.39f * age), brightness * 0.88f, brightness);
+        if (distant) {
+            glVertex3fv(&p.x);
+            glVertex3fv(&tail.x);
+            continue;
+        }
         for (const auto& axis : {glm::vec3{radius, 0, 0}, glm::vec3{0, 0, radius}}) {
             const auto left = p - axis;
             const auto right = p + axis;
@@ -152,7 +158,7 @@ void Fountain::draw(bool night) const {
     }
     glEnd();
     for (const auto& ring : ripples) {
-        if (ring.age >= rippleLife) continue;
+        if (distant || ring.age >= rippleLife) continue;
         const float u = ring.age / rippleLife;
         const float radius = 0.04f + 0.21f * u;
         glColor3f(0.75f - 0.4f * u, 0.93f - 0.36f * u, 1 - 0.4f * u);

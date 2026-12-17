@@ -477,6 +477,7 @@ void clockFace(const Appearance& appearance) {
     glPopMatrix();
 
     dialMarks();
+    if (appearance.distant) return;
     glPushMatrix();
     glTranslatef(0, 0, 0.095f);
     glRotatef(90, 1, 0, 0);
@@ -596,6 +597,15 @@ void stoneRosette(float x, float y) {
 void towerFace(const Appearance& appearance) {
     // All face details are local to the same facade plane.
     glTranslatef(0, 0, towerHalfWidth + 0.025f);
+    if (appearance.distant) {
+        for (float x : {-2.94f, 2.94f}) box(x, 21.6f, 0.08f, 0.49f, 17.76f, 0.38f, windowStone);
+        for (float x : {-1.89f, -0.63f, 0.63f, 1.89f}) {
+            windowInsert({x, 19.01f, 0.03f}, 0, 0.79f, 1.62f);
+        }
+        glTranslatef(0, clockHeight, 0.19f);
+        clockFace(appearance);
+        return;
+    }
     for (float x : {-2.94f, 2.94f}) {
         box(x, 21.60f, 0.08f, 0.49f, 17.76f, 0.38f, windowStone);
         glow(appearance, Accent::stone);
@@ -691,8 +701,10 @@ void tower(const Appearance& appearance) {
     box(0, 31.03f, 0, 7.35f, 0.36f, 7.35f, darkRoof);
     lanternRoof();
 
-    for (float x : {-3.08f, 3.08f}) {
-        for (float z : {-3.08f, 3.08f}) cornerUrn(x, z);
+    if (!appearance.distant) {
+        for (float x : {-3.08f, 3.08f}) {
+            for (float z : {-3.08f, 3.08f}) cornerUrn(x, z);
+        }
     }
     for (int side = 0; side < 4; ++side) {
         glPushMatrix();

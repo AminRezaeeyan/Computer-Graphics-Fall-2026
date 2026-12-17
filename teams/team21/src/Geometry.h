@@ -34,6 +34,7 @@ enum class Accent : GLubyte {
 
 struct Appearance {
     bool night;
+    bool distant = false;
 };
 
 constexpr float accentStrength(Accent accent) {
