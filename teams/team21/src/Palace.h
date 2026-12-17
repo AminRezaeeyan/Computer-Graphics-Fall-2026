@@ -9,6 +9,7 @@ struct Appearance;
 void drawPalace(const Appearance& appearance);
 void drawStoneOpening(float x, float y, float z, float yaw,
                       float width, float height, bool doorway = false);
+void drawClockHands(float seconds);
 void enableNightLights();
 void addPalaceColliders(citylab::Context& ctx);
 

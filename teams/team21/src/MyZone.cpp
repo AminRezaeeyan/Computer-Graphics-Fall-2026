@@ -3,6 +3,10 @@
 #include "Palace.h"
 #include "SquareGarden.h"
 
+#include <chrono>
+#include <cmath>
+#include <ctime>
+
 namespace team21 {
 namespace {
 
@@ -41,6 +45,21 @@ void drawSquare(const citylab::PlotInfo& plot) {
 
 constexpr GLsizei listCount = 2;
 
+double localClockSeconds() {
+    using namespace std::chrono;
+    const auto now = system_clock::now();
+    const auto whole = time_point_cast<seconds>(now);
+    const auto stamp = system_clock::to_time_t(whole);
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &stamp);
+#else
+    localtime_r(&stamp, &local);
+#endif
+    return (local.tm_hour % 12) * 3600 + local.tm_min * 60 + local.tm_sec
+           + duration<double>(now - whole).count();
+}
+
 }  // namespace
 
 class CivicSquareZone : public citylab::Zone {
@@ -50,6 +69,7 @@ public:
     }
 
     void init(citylab::Context& ctx) override {
+        reset();
         addPalaceColliders(ctx);
         addCivicColliders(ctx);
         addGardenColliders(ctx);
@@ -66,7 +86,19 @@ public:
         glEndList();
     }
 
+    void reset() override {
+        cityMode_ = false;
+        clockOrigin_ = localClockSeconds();
+        seconds_ = static_cast<float>(clockOrigin_);
+    }
+
+    void onKey(int key) override {
+        if (key == 't') cityMode_ = !cityMode_;
+    }
+
     void update(const citylab::Frame& frame) override {
+        const double elapsed = clockOrigin_ + frame.time;
+        seconds_ = static_cast<float>(std::fmod(cityMode_ ? frame.timeOfDay * 3600.0 : elapsed, 43200.0));
         night_ = frame.daylight < nightDaylightThreshold;
     }
 
@@ -77,6 +109,7 @@ public:
         } else {
             drawScenery(ctx.plot(), {night_});
         }
+        drawClockHands(seconds_);
     }
 
 private:
@@ -89,6 +122,9 @@ private:
 
     GLuint scenery_ = 0;
     bool night_ = false;
+    bool cityMode_ = false;
+    double clockOrigin_ = 0;
+    float seconds_ = 0;
 };
 
 }  // namespace team21

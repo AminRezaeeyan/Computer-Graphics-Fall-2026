@@ -386,10 +386,10 @@ void dialMarks() {
     glEnd();
 }
 
-void clockHand(float length, float halfWidth, float yaw, float z) {
+void clockHand(float length, float halfWidth, float yaw, float z, Color finish) {
     glPushMatrix();
     glRotatef(yaw, 0, 0, 1);
-    color({0.095f, 0.085f, 0.070f});
+    color(finish);
     glNormal3f(0, 0, 1);
     glBegin(GL_TRIANGLE_FAN);
     glVertex3f(0, length * 0.24f, z);
@@ -425,9 +425,6 @@ void clockFace(const Appearance& appearance) {
     glPopMatrix();
 
     dialMarks();
-    // Both hands show 10:10 on each face.
-    clockHand(1.00f, 0.098f, 55, 0.073f);
-    clockHand(1.36f, 0.072f, -60, 0.089f);
     glPushMatrix();
     glTranslatef(0, 0, 0.095f);
     glRotatef(90, 1, 0, 0);
@@ -656,6 +653,22 @@ void tower(const Appearance& appearance) {
 }
 
 }  // namespace
+
+void drawClockHands(float seconds) {
+    constexpr Color ink{0.095f, 0.085f, 0.070f};
+    glPushMatrix();
+    glTranslatef(0, clockHeight, palaceZ + towerDepth);
+    for (int face = 0; face < 4; ++face) {
+        glPushMatrix();
+        glRotatef(90.0f * face, 0, 1, 0);
+        glTranslatef(0, 0, towerHalfWidth + 0.215f);
+        clockHand(1.00f, 0.098f, -seconds / 120, 0.073f, ink);
+        clockHand(1.36f, 0.072f, -std::fmod(seconds, 3600.0f) / 10, 0.089f, ink);
+        clockHand(1.49f, 0.034f, -std::fmod(seconds, 60.0f) * 6, 0.108f, {0.65f, 0.06f, 0.04f});
+        glPopMatrix();
+    }
+    glPopMatrix();
+}
 
 void drawPalace(const Appearance& appearance) {
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
