@@ -17,6 +17,7 @@ constexpr float towerHalfWidth = 3.4f;
 constexpr Color darkRoof{0.20f, 0.23f, 0.25f};
 constexpr Color dialStone{0.80f, 0.67f, 0.43f};
 constexpr Color windowStone{0.58f, 0.54f, 0.47f};
+constexpr int insertSegments = 5;
 constexpr float embeddedBack = -0.16f;
 
 void surface(glm::vec3 a, glm::vec3 b, glm::vec3 c, glm::vec3 d) {
@@ -115,8 +116,58 @@ void archedOpening(bool doorway, int segments, bool vestibule) {
     glEnd();
 }
 
+// The repeated wing and pavilion windows use an inlaid stone surround.
+// Bake the local frame into the list once, keeping each insert in one quad batch.
+void windowInsert(glm::vec3 origin, float yaw, float width, float height) {
+    const float angle = glm::radians(yaw);
+    const glm::vec3 normal{std::sin(angle), 0, std::cos(angle)};
+    const glm::vec3 across{normal.z * width, 0, -normal.x * width};
+    const auto point = [&](float x, float y, float z) {
+        const auto p = origin + across * x + glm::vec3{0, height * y, 0} + normal * z;
+        glVertex3fv(&p.x);
+    };
+    const auto panel = [&](float left, float bottom, float right, float top, float depth) {
+        point(left, bottom, depth);
+        point(right, bottom, depth);
+        point(right, top, depth);
+        point(left, top, depth);
+    };
+    constexpr float spring = 1.65f;
+    constexpr float inner = 0.53f, outer = 0.67f;
+    constexpr int segments = insertSegments;
+    glNormal3fv(&normal.x);
+    glBegin(GL_QUADS);
+    color(glass);
+    panel(-inner, 0, inner, spring, 0.025f);
+    // Split the six-vertex fanlight along its middle chord.
+    for (int i : {0, 1}) {
+        for (int j : {i, i + 1, segments - i - 1, segments - i}) {
+            const auto p = archPoint(j, inner, spring, segments);
+            point(p.x, p.y, 0.025f);
+        }
+    }
+    color(trim);
+    for (int i = 0; i < segments; ++i) {
+        for (auto p : {archPoint(i, inner, spring, segments), archPoint(i, outer, spring, segments),
+                       archPoint(i + 1, outer, spring, segments), archPoint(i + 1, inner, spring, segments)}) {
+            point(p.x, p.y, 0.025f);
+        }
+    }
+    panel(-outer, 0, -inner, spring, 0.025f);
+    panel(inner, 0, outer, spring, 0.025f);
+    panel(-0.76f, -0.07f, 0.76f, 0.07f, 0.048f);
+    color(baseStone);
+    panel(-0.025f, 0.07f, 0.025f, 1.97f, 0.052f);
+    panel(-inner, 1.548f, inner, 1.592f, 0.055f);
+    glEnd();
+}
+
 void opening(float x, float y, float z, float yaw, float width, float height,
              int segments = 8, bool doorway = false, bool vestibule = false) {
+    if (segments == insertSegments && !doorway) {
+        windowInsert({x, y, z}, yaw, width, height);
+        return;
+    }
     glPushMatrix();
     glTranslatef(x, y, z);
     glRotatef(yaw, 0, 1, 0);
@@ -291,8 +342,8 @@ void wing(float side, const Appearance& appearance) {
         const float rearYaw = 180 - side * std::atan2(b.back - a.back, span) * 180 / pi;
         const float x = side * (a.x + b.x) / 2;
         for (float y : wingFloors) {
-            opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f, 5);
-            opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f, 5);
+            opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f, insertSegments);
+            opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f, insertSegments);
         }
         glPushMatrix();
         glTranslatef(side * (b.x - 0.14f), 7.25f, b.front + 0.02f);
@@ -304,7 +355,7 @@ void wing(float side, const Appearance& appearance) {
     for (float fraction : {0.19f, 0.50f, 0.81f}) {
         const float z = tip.back + fraction * (tip.front - tip.back);
         for (float y : wingFloors) {
-            opening(side * (tip.x + 0.025f), y, z, side * 90, 1.0f, 0.91f, 5);
+            opening(side * (tip.x + 0.025f), y, z, side * 90, 1.0f, 0.91f, insertSegments);
         }
     }
 
@@ -753,7 +804,7 @@ void drawPalace(const Appearance& appearance) {
 
 void drawStoneOpening(float x, float y, float z, float yaw,
                       float width, float height, bool doorway) {
-    opening(x, y, z, yaw, width, height, doorway ? 12 : 5, doorway);
+    opening(x, y, z, yaw, width, height, doorway ? 12 : insertSegments, doorway);
 }
 
 void enableNightLights() {
