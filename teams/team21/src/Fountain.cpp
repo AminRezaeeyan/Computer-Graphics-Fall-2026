@@ -13,6 +13,40 @@ constexpr float drag = 0.12f;
 constexpr float rippleLife = 0.64f;
 }
 
+float Fountain::launchSpeed(int jet, float launchTime) const {
+    constexpr float period = 4;
+    const float pulse = std::sin(tau * launchTime / period + pattern * jet * tau / 8);
+    return jet == 0 ? 8.25f + 0.32f * pulse : 4.9f + 1.1f * pulse;
+}
+
+// A continuous core connects each nozzle to its spray. Older sections
+// retain the launch speed from earlier in the four-second pump cycle.
+void Fountain::shapeStreams(glm::vec3 acceleration) {
+    for (int jet = 0; jet < static_cast<int>(streams.size()); ++jet) {
+        const float angle = (jet - 1) * tau / 8;
+        const glm::vec3 radial{std::cos(angle), 0, std::sin(angle)};
+        const auto start = jet == 0 ? glm::vec3{0, 1.39f, 0} :
+                                      2.58f * radial + glm::vec3{0, 0.57f, 0};
+        auto& stream = streams[jet];
+        for (int j = 0; j < static_cast<int>(stream.size()); ++j) {
+            const float age = j * (jet == 0 ? 0.70f : 1.25f) / (stream.size() - 1);
+            const float speed = launchSpeed(jet, time - age);
+            glm::vec3 velocity = jet == 0 ? glm::vec3{0} : -1.24f * radial;
+            velocity.y = speed;
+            // Closed form of dv/dt = acceleration - drag * v.
+            const float travel = (1 - std::exp(-drag * age)) / drag;
+            stream[j] = start + travel * velocity + ((age - travel) / drag) * acceleration;
+            if (stream[j].y < waterLevel) {
+                const auto& prev = stream[j - 1];
+                const float t = (prev.y - waterLevel) / (prev.y - stream[j].y);
+                stream[j] = prev + t * (stream[j] - prev);
+                std::fill(stream.begin() + j + 1, stream.end(), stream[j]);
+                break;
+            }
+        }
+    }
+}
+
 void Fountain::emit(Drop& drop, int jet) {
     auto random = [&](float low, float high) {
         return std::uniform_real_distribution<float>(low, high)(generator);
@@ -20,8 +54,7 @@ void Fountain::emit(Drop& drop, int jet) {
     const bool central = jet == 0;
     const float angle = central ? random(0, tau) : (jet - 1) * tau / 8;
     const glm::vec3 radial{std::cos(angle), 0, std::sin(angle)};
-    const float pulse = std::sin(tau * time / 4 + (alternating ? jet * tau / 8 : 0));
-    const float vertical = central ? 8.25f + 0.32f * pulse : 4.9f + 1.1f * pulse;
+    const float vertical = launchSpeed(jet, time);
     drop.position = central ? glm::vec3{0, 1.39f, 0} : radial * 2.58f;
     if (!central) drop.position.y = 0.59f;
     drop.velocity = radial * (central ? random(0.82f, 1.22f) : random(-1.32f, -1.16f));
@@ -34,6 +67,7 @@ void Fountain::emit(Drop& drop, int jet) {
 void Fountain::reset() {
     generator.seed(21);
     alternating = false;
+    pattern = 0;
     nextRipple = 0;
     ripples.fill(Ripple{});
     time = -2;
@@ -52,6 +86,7 @@ void Fountain::update(float dt, float wind) {
         const float step = std::min(dt, maxStep);
         dt -= step;
         time += step;
+        pattern = std::clamp(pattern + (alternating ? step : -step), 0.0f, 1.0f);
         for (auto& ring : ripples) ring.age += step;
         for (int i = 0; i < static_cast<int>(drops.size()); ++i) {
             auto& drop = drops[i];
@@ -72,6 +107,7 @@ void Fountain::update(float dt, float wind) {
             }
         }
     }
+    shapeStreams(acceleration);
 }
 
 void Fountain::draw(bool night) const {
@@ -80,6 +116,25 @@ void Fountain::draw(bool night) const {
     glPushAttrib(GL_ENABLE_BIT | GL_CURRENT_BIT);
     glDisable(GL_LIGHTING);
     const float brightness = night ? 0.85f : 1;
+    glBegin(GL_QUADS);
+    for (std::size_t jet = 0; jet < streams.size(); ++jet) {
+        const auto& stream = streams[jet];
+        for (std::size_t j = 1; j < stream.size(); ++j) {
+            const auto& a = stream[j - 1];
+            const auto& b = stream[j];
+            if (a == b) break;
+            const float width = jet == 0 ? 0.084f : 0.027f;
+            for (const auto& edge : {glm::vec3{width, 0, 0}, glm::vec3{0, 0, width}}) {
+                glColor3f(0.22f * brightness, 0.69f * brightness, 0.86f * brightness);
+                glVertex3f(a.x - edge.x, a.y, a.z - edge.z);
+                glVertex3f(b.x - edge.x, b.y, b.z - edge.z);
+                glColor3f(0.81f * brightness, 0.98f * brightness, brightness);
+                glVertex3f(b.x + edge.x, b.y, b.z + edge.z);
+                glVertex3f(a.x + edge.x, a.y, a.z + edge.z);
+            }
+        }
+    }
+    glEnd();
     glBegin(GL_TRIANGLES);
     for (const auto& drop : drops) {
         const float age = drop.age / drop.lifetime;

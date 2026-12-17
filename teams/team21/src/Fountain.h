@@ -25,12 +25,16 @@ private:
         glm::vec3 center{};
         float age = 1;
     };
+    float launchSpeed(int jet, float launchTime) const;
     void emit(Drop& drop, int jet);
+    void shapeStreams(glm::vec3 acceleration);
+    std::array<std::array<glm::vec3, 19>, 9> streams{};
     std::array<Drop, 288> drops{};
     std::array<Ripple, 14> ripples{};
     std::mt19937 generator{21};
     float time = 0;
     bool alternating = false;
+    float pattern = 0;
     unsigned nextRipple = 0;
 };
 
