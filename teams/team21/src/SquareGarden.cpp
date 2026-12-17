@@ -696,7 +696,8 @@ void GardenMotion::draw(float time, float wind, const Appearance& appearance) co
     glPopAttrib();
     swayingFlowers(time, wind);
 
-    constexpr float period = 2.6f;
+    constexpr float lanternSwayDegrees = 6.0f;
+    constexpr float lanternPeriodSeconds = 3.6f;
     int index = 0;
     for (float side : {-1.0f, 1.0f}) {
         for (float z : lampRows) {
@@ -704,8 +705,8 @@ void GardenMotion::draw(float time, float wind, const Appearance& appearance) co
             glTranslatef(side * 5.5f, 0, z);
             glRotatef(side * -90, 0, 1, 0);
             glScalef(1, z == 8 ? 0.93f : 1.0f, 1);
-            const float phase = index++ * tau / 6;
-            const float angle = 12 * wind * std::sin(tau * time / period + phase);
+            const float phase = tau * time / lanternPeriodSeconds + index++ * tau / 6;
+            const float angle = lanternSwayDegrees * wind * std::sin(phase);
             plazaLamp(appearance, angle);
             glPopMatrix();
         }
