@@ -1,4 +1,5 @@
 #include "Geometry.h"
+#include "Fountain.h"
 #include "CivicBuildings.h"
 #include "Palace.h"
 #include "SquareGarden.h"
@@ -88,6 +89,7 @@ public:
     }
 
     void reset() override {
+        fountain_.reset();
         time_ = 0;
         wind_ = 1;
         cityMode_ = false;
@@ -96,12 +98,14 @@ public:
     }
 
     void onKey(int key) override {
+        if (key == 'f') fountain_.togglePattern();
         if (key == 't') cityMode_ = !cityMode_;
     }
 
     void update(const citylab::Frame& frame) override {
         time_ = static_cast<float>(frame.time);
         wind_ = 1 + 0.28f * std::sin(0.81f * time_) + 0.14f * std::sin(1.73f * time_);
+        fountain_.update(frame.dt, wind_);
         const double elapsed = clockOrigin_ + frame.time;
         seconds_ = static_cast<float>(std::fmod(cityMode_ ? frame.timeOfDay * 3600.0 : elapsed, 43200.0));
         night_ = frame.daylight < nightDaylightThreshold;
@@ -114,6 +118,7 @@ public:
         } else {
             drawScenery(ctx.plot(), {night_});
         }
+        fountain_.draw(night_);
         drawClockHands(seconds_);
         drawFlag(time_, wind_);
         garden_.draw(time_, wind_, {night_});
@@ -127,6 +132,7 @@ private:
         drawSquareGarden(appearance);
     }
 
+    Fountain fountain_;
     GardenMotion garden_;
     GLuint scenery_ = 0;
     bool night_ = false;

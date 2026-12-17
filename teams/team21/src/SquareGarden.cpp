@@ -1,4 +1,5 @@
 #include "SquareGarden.h"
+#include "Fountain.h"
 #include "Geometry.h"
 
 #include <array>
@@ -20,7 +21,6 @@ constexpr Color flowerRed{0.56f, 0.29f, 0.31f};
 constexpr Color benchWood{0.43f, 0.28f, 0.16f};
 constexpr float tau = 6.28318531f;
 constexpr int basinSlices = 24;
-constexpr float fountainX = -11.5f, fountainZ = 11.0f;
 constexpr float sundialX = 11.5f, sundialZ = 11.0f;
 constexpr float islandX = 9.65f, islandZ = 24.7f;
 constexpr float binX = 21.0f, binZ = 17.9f;
@@ -317,10 +317,26 @@ void revolvedBasin() {
 void fountain(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(fountainX, 0.055f, fountainZ);
+    glScalef(basinScale, 1, basinScale);
     revolvedBasin();
     glTranslatef(0, 0.463f, 0);
+    glow(appearance, Accent::water);
     color(water);
     citylab::shapes::disk(2.84f, 24);
+    glow(appearance, Accent::off);
+    for (int i = 0; i < 8; ++i) {
+        const float angle = tau * i / 8;
+        glPushMatrix();
+        glTranslatef(2.58f / basinScale * std::cos(angle), 0, 2.58f / basinScale * std::sin(angle));
+        color(bronze);
+        citylab::shapes::cylinder(0.11f, 0.052f, 6, false);
+        glow(appearance, Accent::lens);
+        glTranslatef(0, 0.052f, 0);
+        color(trim);
+        citylab::shapes::disk(0.11f, 6);
+        glow(appearance, Accent::off);
+        glPopMatrix();
+    }
     color(stone);
     citylab::shapes::cylinder(0.52f, 0.81f, 12);
     glTranslatef(0, 0.70f, 0);
@@ -683,7 +699,7 @@ void drawSquareGarden(const Appearance& appearance) {
         if (tree.base < 0.5f) treeWell(tree);
     }
     glPopAttrib();
-    pavingRing(fountainX, fountainZ, 3.24f, 4.0f);
+    pavingRing(fountainX, fountainZ, 3.24f * basinScale, 4.35f);
     fountain(appearance);
     sundial();
     for (const auto& position : bollards) bollard(position, appearance);
@@ -824,12 +840,12 @@ void addGardenColliders(citylab::Context& ctx) {
     // Approximate the round fountain using three overlapping strips.
     for (int strip = -1; strip <= 1; ++strip) {
         const float span = strip == 0 ? 3.17f : 2.40f;
-        const float x = fountainX + 1.95f * strip;
+        const float x = fountainX + 1.95f * basinScale * strip;
 
         addCenteredCollider(
             ctx,
             x, fountainZ,
-            0.99f, span,
+            0.99f * basinScale, span * basinScale,
             0, 0.69f
         );
     }
