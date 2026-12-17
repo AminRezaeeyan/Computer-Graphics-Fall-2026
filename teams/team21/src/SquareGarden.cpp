@@ -671,6 +671,8 @@ GardenMotion::~GardenMotion() {
 }
 
 void GardenMotion::draw(float time, float wind, const Appearance& appearance) const {
+    constexpr float treeSwayDegrees = 0.85f;
+    constexpr float treePeriodSeconds = 5.0f;
     glPushAttrib(GL_ENABLE_BIT | GL_POLYGON_BIT);
     glEnable(GL_CULL_FACE);
     glCullFace(GL_BACK);
@@ -678,7 +680,8 @@ void GardenMotion::draw(float time, float wind, const Appearance& appearance) co
         const auto& tree = trees[i];
         glPushMatrix();
         glTranslatef(tree.x, tree.base, tree.z);
-        glRotatef(1.6f * wind * std::sin(1.75f * time - tree.x * 0.18f), 0, 0, 1);
+        const float phase = tau * time / treePeriodSeconds - tree.x * 0.18f;
+        glRotatef(treeSwayDegrees * wind * std::sin(phase), 0, 0, 1);
         if (appearance.distant) {
             box(0, tree.height * 0.30f, 0, 0.46f, tree.height * 0.6f, 0.46f, bark);
             crownLobe(0, tree.height * 0.74f, 0, tree.spread, tree.height * 0.26f,
