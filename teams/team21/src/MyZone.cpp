@@ -87,6 +87,8 @@ public:
     }
 
     void reset() override {
+        time_ = 0;
+        wind_ = 1;
         cityMode_ = false;
         clockOrigin_ = localClockSeconds();
         seconds_ = static_cast<float>(clockOrigin_);
@@ -97,6 +99,8 @@ public:
     }
 
     void update(const citylab::Frame& frame) override {
+        time_ = static_cast<float>(frame.time);
+        wind_ = 1 + 0.28f * std::sin(0.81f * time_) + 0.14f * std::sin(1.73f * time_);
         const double elapsed = clockOrigin_ + frame.time;
         seconds_ = static_cast<float>(std::fmod(cityMode_ ? frame.timeOfDay * 3600.0 : elapsed, 43200.0));
         night_ = frame.daylight < nightDaylightThreshold;
@@ -110,6 +114,7 @@ public:
             drawScenery(ctx.plot(), {night_});
         }
         drawClockHands(seconds_);
+        drawFlag(time_, wind_);
     }
 
 private:
@@ -125,6 +130,8 @@ private:
     bool cityMode_ = false;
     double clockOrigin_ = 0;
     float seconds_ = 0;
+    float time_ = 0;
+    float wind_ = 1;
 };
 
 }  // namespace team21

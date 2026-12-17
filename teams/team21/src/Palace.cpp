@@ -594,7 +594,10 @@ void roofFlag() {
     constexpr float mastBase = 34.95f, mastHeight = 4.65f;
     box(0, mastBase + mastHeight / 2, 0, 0.09f, mastHeight, 0.09f, metal);
 
-    constexpr int panels = 8;
+}
+
+void flagCloth(float time, float wind) {
+    constexpr int panels = 16;
     constexpr float width = 3.25f, stripeHeight = 0.58f, baseY = 37.53f;
     constexpr Color stripes[] = {{0.71f, 0.16f, 0.18f},
                                  {0.95f, 0.94f, 0.88f}, {0.17f, 0.51f, 0.29f}};
@@ -609,11 +612,13 @@ void roofFlag() {
         for (int panel = 0; panel < panels; ++panel) {
             const float a = static_cast<float>(panel) / panels;
             const float b = static_cast<float>(panel + 1) / panels;
-            const float az = 0.18f * std::sin(a * 2.8f * pi);
-            const float bz = 0.18f * std::sin(b * 2.8f * pi);
-            surface({a * width, y - 0.24f * a, az}, {b * width, y - 0.24f * b, bz},
-                    {b * width, y + stripeHeight - 0.24f * b, bz},
-                    {a * width, y + stripeHeight - 0.24f * a, az});
+            const auto point = [&](float u, float height) {
+                const float phase = u * 2.8f * pi - 5.2f * time;
+                const float wave = std::sin(phase) + 0.23f * std::sin(2 * phase + time);
+                return glm::vec3{u * width, height - u * (0.24f + 0.09f * std::cos(phase)),
+                                 u * wind * 0.42f * wave};
+            };
+            surface(point(a, y), point(b, y), point(b, y + stripeHeight), point(a, y + stripeHeight));
         }
     }
     glEnd();
@@ -653,6 +658,13 @@ void tower(const Appearance& appearance) {
 }
 
 }  // namespace
+
+void drawFlag(float time, float wind) {
+    glPushMatrix();
+    glTranslatef(0, 0, palaceZ + towerDepth);
+    flagCloth(time, wind);
+    glPopMatrix();
+}
 
 void drawClockHands(float seconds) {
     constexpr Color ink{0.095f, 0.085f, 0.070f};
