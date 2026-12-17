@@ -70,7 +70,7 @@ void archCap(float inner, float outer, float spring, float depth, int segments, 
     }
 }
 
-void archedOpening(bool doorway, int segments) {
+void archedOpening(bool doorway, int segments, bool vestibule) {
     constexpr float spring = 1.65f;
     constexpr float inner = 0.53f;
     constexpr float outer = 0.67f;
@@ -82,7 +82,8 @@ void archedOpening(bool doorway, int segments) {
     for (int i = 0; i <= segments; ++i) vertex(archPoint(i, inner, spring, segments), 0.025f);
     glEnd();
     glBegin(GL_QUADS);
-    glVertex3f(-inner, 0, 0.025f); glVertex3f(inner, 0, 0.025f);
+    const float bottom = vestibule ? 1.2f : 0;
+    glVertex3f(-inner, bottom, 0.025f); glVertex3f(inner, bottom, 0.025f);
     glVertex3f(inner, spring, 0.025f); glVertex3f(-inner, spring, 0.025f);
     color(trim);
     archCap(inner, outer, spring, depth, segments, true);
@@ -101,7 +102,7 @@ void archedOpening(bool doorway, int segments) {
     color(baseStone);
     glNormal3f(0, 0, 1);
     constexpr float front = 0.055f;
-    glVertex3f(-0.025f, 0, front); glVertex3f(0.025f, 0, front);
+    glVertex3f(-0.025f, bottom, front); glVertex3f(0.025f, bottom, front);
     glVertex3f(0.025f, spring + 0.32f, front); glVertex3f(-0.025f, spring + 0.32f, front);
     if (!doorway) {
         for (float side : {-1.0f, 1.0f}) {
@@ -115,12 +116,12 @@ void archedOpening(bool doorway, int segments) {
 }
 
 void opening(float x, float y, float z, float yaw, float width, float height,
-             int segments = 8, bool doorway = false) {
+             int segments = 8, bool doorway = false, bool vestibule = false) {
     glPushMatrix();
     glTranslatef(x, y, z);
     glRotatef(yaw, 0, 1, 0);
     glScalef(width, height, 1);
-    archedOpening(doorway, segments);
+    archedOpening(doorway, segments, vestibule);
     glPopMatrix();
 }
 
@@ -659,6 +660,28 @@ void tower(const Appearance& appearance) {
 
 }  // namespace
 
+void drawPalaceDoors(float angle) {
+    constexpr Color oak{0.33f, 0.16f, 0.08f};
+    constexpr Color brass{0.88f, 0.64f, 0.25f};
+    for (float side : {-1.0f, 1.0f}) {
+        glPushMatrix();
+        glTranslatef(0, 0.72f, palaceZ + facadeZ + 0.26f);
+        // T(p) R T(-p) around each outer jamb.
+        const float pivot = side * 1.4f;
+        glTranslatef(pivot, 0, 0);
+        glRotatef(side * angle, 0, 1, 0);
+        glTranslatef(-pivot, 0, 0);
+        const float center = side * 0.70f;
+        box(center, 1.54f, 0, 1.39f, 3.08f, 0.10f, oak);
+        for (float y : {0.73f, 2.31f}) {
+            box(center, y, 0.061f, 1.10f, 1.18f, 0.026f, baseStone);
+            box(center, y, 0.083f, 0.99f, 1.07f, 0.026f, oak);
+        }
+        box(side * 0.16f, 1.46f, 0.15f, 0.07f, 0.49f, 0.12f, brass);
+        glPopMatrix();
+    }
+}
+
 void drawFlag(float time, float wind) {
     glPushMatrix();
     glTranslatef(0, 0, palaceZ + towerDepth);
@@ -690,8 +713,19 @@ void drawPalace(const Appearance& appearance) {
     glTranslatef(0, 0, palaceZ);
     wing(-1, appearance);
     wing(1, appearance);
-    box(0, 7.1f, 0, 12, 14.2f, 20.2f, stone);
-    box(0, 0.55f, 0, 12.35f, 1.1f, 20.43f, baseStone);
+    // Recess the entrance by two metres, leaving a lit lobby behind the doors.
+    box(0, 7.1f, -1, 12, 14.2f, 18.2f, stone);
+    box(0, 0.55f, -1, 12.35f, 1.1f, 18.43f, baseStone);
+    box(0, 9, 9.1f, 12, 10.4f, 2, stone);
+    for (float side : {-1.0f, 1.0f}) {
+        box(side * 3.7f, 1.9f, 9.1f, 4.6f, 3.8f, 2, stone);
+        box(side * 3.8f, 0.55f, 9.215f, 4.75f, 1.1f, 2, baseStone);
+    }
+    box(0, 0.32f, 9.1f, 2.82f, 0.64f, 2.04f, baseStone);
+    box(0, 2.2f, 8.24f, 2.75f, 3.2f, 0.04f, metal);
+    glow(appearance, Accent::entranceLens);
+    for (float x : {-0.85f, 0.85f}) box(x, 2.25f, 8.29f, 0.18f, 1.65f, 0.08f, trim);
+    glow(appearance, Accent::off);
     glow(appearance, Accent::stone);
     box(0, 14.19f, 0, 12.44f, 0.32f, 20.55f, trim);
     box(0, 13.08f, facadeZ, 12.16f, 0.22f, 0.54f, trim);
@@ -708,7 +742,7 @@ void drawPalace(const Appearance& appearance) {
         box(0, y / 2, 11.03f - 0.20f * step, 6.55f - 0.23f * step, y,
             1.9f - 0.40f * step, step % 2 == 0 ? baseStone : stone);
     }
-    opening(0, 0.63f, facadeZ + 0.03f, 0, 2.65f, 2.65f, 16, true);
+    opening(0, 0.63f, facadeZ + 0.03f, 0, 2.65f, 2.65f, 16, true, true);
     glow(appearance, Accent::stone);
     box(0, 6.93f, facadeZ, 8.0f, 0.22f, 0.82f, trim);
     glow(appearance, Accent::off);
