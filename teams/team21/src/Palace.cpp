@@ -95,7 +95,8 @@ void archedOpening(bool doorway, int segments) {
         surface({right, 0, depth}, {right, 0, embeddedBack},
                 {right, spring, embeddedBack}, {right, spring, depth});
     }
-    boxFaces(0, 0, 0.12f, 1.52f, 0.14f, 0.34f);
+    // The back of the sill is embedded in masonry.
+    boxFaces(0, 0, 0.12f, 1.52f, 0.14f, 0.34f, true);
     // Mullions lie on the glazing and only need their exposed front faces.
     color(baseStone);
     glNormal3f(0, 0, 1);
@@ -289,8 +290,8 @@ void wing(float side, const Appearance& appearance) {
         const float rearYaw = 180 - side * std::atan2(b.back - a.back, span) * 180 / pi;
         const float x = side * (a.x + b.x) / 2;
         for (float y : wingFloors) {
-            opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f, 6);
-            opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f, 6);
+            opening(x, y, (a.front + b.front) / 2 + 0.04f, frontYaw, 1.15f, 0.91f, 5);
+            opening(x, y, (a.back + b.back) / 2 - 0.04f, rearYaw, 1.0f, 0.91f, 5);
         }
         glPushMatrix();
         glTranslatef(side * (b.x - 0.14f), 7.25f, b.front + 0.02f);
@@ -302,7 +303,7 @@ void wing(float side, const Appearance& appearance) {
     for (float fraction : {0.19f, 0.50f, 0.81f}) {
         const float z = tip.back + fraction * (tip.front - tip.back);
         for (float y : wingFloors) {
-            opening(side * (tip.x + 0.025f), y, z, side * 90, 1.0f, 0.91f, 6);
+            opening(side * (tip.x + 0.025f), y, z, side * 90, 1.0f, 0.91f, 5);
         }
     }
 
@@ -693,7 +694,7 @@ void drawPalace(const Appearance& appearance) {
 
 void drawStoneOpening(float x, float y, float z, float yaw,
                       float width, float height, bool doorway) {
-    opening(x, y, z, yaw, width, height, doorway ? 12 : 6, doorway);
+    opening(x, y, z, yaw, width, height, doorway ? 12 : 5, doorway);
 }
 
 void enableNightLights() {
