@@ -83,7 +83,7 @@ public:
         scenery_ = glGenLists(listCount);
         if (scenery_ == 0) return;
 
-        // Record complete day and night frames so each draw replays a flat list.
+        // Record static day and night scenery so each draw replays a flat list.
         glNewList(scenery_, GL_COMPILE);
         drawScenery(ctx.plot(), {false});
         glEndList();
@@ -100,27 +100,40 @@ public:
         time_ = 0;
         wind_ = 1;
         cityMode_ = false;
-        clockOrigin_ = localClockSeconds();
-        seconds_ = static_cast<float>(clockOrigin_);
+        pending_ = {};
+        localSeconds_ = localClockSeconds();
+        seconds_ = static_cast<float>(localSeconds_);
     }
 
     void onKey(int key) override {
-        if (key == 'p') flight_.toggleGuide();
-        if (key == 'm') exhibit_.activate();
-        if (key == 'o') doors_.reverse();
-        if (key == 'f') fountain_.togglePattern();
-        if (key == 't') cityMode_ = !cityMode_;
+        if (key == 'p') pending_.guide = !pending_.guide;
+        if (key == 'm') pending_.exhibit = true;
+        if (key == 'o') pending_.doors = !pending_.doors;
+        if (key == 'f') pending_.pattern = !pending_.pattern;
+        if (key == 't') pending_.clock = !pending_.clock;
     }
 
     void update(const citylab::Frame& frame) override {
+        if (pending_.guide) flight_.toggleGuide();
+        if (pending_.exhibit) exhibit_.activate();
+        if (pending_.doors) doors_.reverse();
+        if (pending_.pattern) fountain_.togglePattern();
+        if (pending_.clock) cityMode_ = !cityMode_;
+        pending_ = {};
+
         time_ = static_cast<float>(frame.time);
         wind_ = 1 + 0.28f * std::sin(0.81f * time_) + 0.14f * std::sin(1.73f * time_);
         flight_.update(frame.dt);
         exhibit_.update(frame.dt);
         doors_.update(frame.dt);
         fountain_.update(frame.dt, wind_);
-        const double elapsed = clockOrigin_ + frame.time;
-        seconds_ = static_cast<float>(std::fmod(cityMode_ ? frame.timeOfDay * 3600.0 : elapsed, 43200.0));
+        // CityLab smooths long frames. Correct drift after stalls or a clock change.
+        constexpr double dialPeriod = 12 * 3600;
+        localSeconds_ = std::fmod(localSeconds_ + frame.dt, dialPeriod);
+        const double wall = localClockSeconds();
+        if (std::abs(wall - localSeconds_) > 0.10) localSeconds_ = wall;
+        seconds_ = static_cast<float>(cityMode_ ? std::fmod(frame.timeOfDay * 3600.0, dialPeriod)
+                                               : localSeconds_);
         night_ = frame.daylight < nightDaylightThreshold;
     }
 
@@ -156,7 +169,10 @@ private:
     GLuint scenery_ = 0;
     bool night_ = false;
     bool cityMode_ = false;
-    double clockOrigin_ = 0;
+    struct Commands {
+        bool guide = false, exhibit = false, doors = false, pattern = false, clock = false;
+    } pending_;
+    double localSeconds_ = 0;
     float seconds_ = 0;
     float time_ = 0;
     float wind_ = 1;

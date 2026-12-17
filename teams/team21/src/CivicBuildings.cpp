@@ -240,21 +240,25 @@ void Exhibit::init(const citylab::Context& ctx) {
             throw std::runtime_error("Exhibit times must increase from zero");
         keys.push_back(key);
     }
-    if (!file.eof() || keys.size() < 4) throw std::runtime_error("Invalid exhibit keyframes");
+    if (!file.eof() || keys.size() < 7) throw std::runtime_error("Expected seven exhibit stages");
     reset();
 }
 
 void Exhibit::reset() {
     holdOpen = false;
-    elapsed = 0;
+    elapsed = keys[keys.size() - 2].time;
     pose = keys.front();
 }
 
 void Exhibit::activate() {
     // During the closed dwell M launches a show immediately. Otherwise
     // it toggles a hold at the end of the turn for close inspection.
-    if (elapsed >= keys[keys.size() - 2].time) reset();
-    else holdOpen = !holdOpen;
+    if (elapsed >= keys[keys.size() - 2].time) {
+        elapsed = 0;
+        holdOpen = false;
+    } else {
+        holdOpen = !holdOpen;
+    }
 }
 
 void Exhibit::update(float dt) {
