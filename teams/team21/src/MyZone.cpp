@@ -1,6 +1,7 @@
 #include "Geometry.h"
 #include "Fountain.h"
 #include "Motion.h"
+#include "Flight.h"
 #include "CivicBuildings.h"
 #include "Palace.h"
 #include "SquareGarden.h"
@@ -71,6 +72,7 @@ public:
     }
 
     void init(citylab::Context& ctx) override {
+        flight_.init();
         exhibit_.init(ctx);
         reset();
         addPalaceColliders(ctx);
@@ -91,6 +93,7 @@ public:
     }
 
     void reset() override {
+        flight_.reset();
         exhibit_.reset();
         doors_ = {};
         fountain_.reset();
@@ -102,6 +105,7 @@ public:
     }
 
     void onKey(int key) override {
+        if (key == 'p') flight_.toggleGuide();
         if (key == 'm') exhibit_.activate();
         if (key == 'o') doors_.reverse();
         if (key == 'f') fountain_.togglePattern();
@@ -111,6 +115,7 @@ public:
     void update(const citylab::Frame& frame) override {
         time_ = static_cast<float>(frame.time);
         wind_ = 1 + 0.28f * std::sin(0.81f * time_) + 0.14f * std::sin(1.73f * time_);
+        flight_.update(frame.dt);
         exhibit_.update(frame.dt);
         doors_.update(frame.dt);
         fountain_.update(frame.dt, wind_);
@@ -126,6 +131,7 @@ public:
         } else {
             drawScenery(ctx.plot(), {night_});
         }
+        flight_.draw();
         exhibit_.draw();
         drawPalaceDoors(doors_.angle);
         fountain_.draw(night_);
@@ -142,6 +148,7 @@ private:
         drawSquareGarden(appearance);
     }
 
+    Flight flight_;
     Exhibit exhibit_;
     PalaceDoors doors_;
     Fountain fountain_;
