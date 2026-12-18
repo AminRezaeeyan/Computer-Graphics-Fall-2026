@@ -784,10 +784,32 @@ void drawPalace(const Appearance& appearance) {
         box(side * 3.7f, 1.9f, 9.1f, 4.6f, 3.8f, 2, stone);
         box(side * 3.8f, 0.55f, 9.215f, 4.75f, 1.1f, 2, baseStone);
     }
+        // Entrance base and decorative side columns.
     box(0, 0.32f, 9.1f, 2.82f, 0.64f, 2.04f, baseStone);
     box(0, 2.2f, 8.24f, 2.75f, 3.2f, 0.04f, metal);
+
+    for (float side : {-1.0f, 1.0f}) {
+        // Wide stone column bases.
+        box(side * 1.72f, 0.28f, 10.18f,
+            0.62f, 0.56f, 0.62f, baseStone);
+
+        // Tall vertical column shafts.
+        box(side * 1.72f, 1.90f, 10.18f,
+            0.34f, 2.75f, 0.40f, windowStone);
+
+        // Decorative capitals.
+        box(side * 1.72f, 3.36f, 10.18f,
+            0.62f, 0.28f, 0.58f, trim);
+
+        // Small upper accent above each capital.
+        box(side * 1.72f, 3.55f, 10.18f,
+            0.48f, 0.10f, 0.48f, baseStone);
+    }
+
     glow(appearance, Accent::entranceLens);
-    for (float x : {-0.85f, 0.85f}) box(x, 2.25f, 8.29f, 0.18f, 1.65f, 0.08f, trim);
+    for (float x : {-0.85f, 0.85f}) {
+        box(x, 2.25f, 8.29f, 0.18f, 1.65f, 0.08f, trim);
+    }
     glow(appearance, Accent::off);
     glow(appearance, Accent::stone);
     box(0, 14.19f, 0, 12.44f, 0.32f, 20.55f, trim);
