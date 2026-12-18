@@ -305,28 +305,64 @@ void pavingRing(float x, float z, float inner, float outer) {
 }
 
 
+
 void seatingBay(float side) {
+    // Stone platform beneath the bench.
     rectangle(side * 19.9f, 0.073f, 15.5f, 6.5f, 6.85f, borderPaving);
+
     for (int slab = -2; slab <= 2; ++slab) {
-        rectangle(side * 19.9f, 0.081f, 15.5f + 1.32f * slab, 6.26f, 1.27f,
-                  slab % 2 == 0 ? palePaving : stone);
+        rectangle(
+            side * 19.9f,
+            0.081f,
+            15.5f + 1.32f * slab,
+            6.26f,
+            1.27f,
+            slab % 2 == 0 ? palePaving : stone
+        );
     }
 
     glPushMatrix();
     glTranslatef(side * 21, 0.081f, 15.5f);
     glRotatef(side * -90, 0, 1, 0);
+
+    // Stone supports.
     for (float x : {-1.0f, 1.0f}) {
         box(x, 0.22f, 0, 0.29f, 0.44f, 0.58f, baseStone);
+
+        // Decorative metal support details.
+        box(x, 0.45f, 0, 0.31f, 0.055f, 0.60f, bronze);
+
+        // Backrest metal posts.
         box(x, 0.63f, -0.23f, 0.12f, 0.59f, 0.13f, metal);
     }
+
+    // Wooden seat.
     for (float z : {-0.20f, 0.0f, 0.20f}) {
         box(0, 0.46f, z, 2.63f, 0.075f, 0.17f, benchWood);
     }
+
+    // Wooden backrest.
     for (float y : {0.70f, 0.88f}) {
         box(0, y, -0.24f, 2.63f, 0.12f, 0.077f, benchWood);
     }
+
+    // Side armrests.
+    for (float x : {-1.18f, 1.18f}) {
+        box(x, 0.69f, 0.10f, 0.18f, 0.12f, 0.62f, benchWood);
+
+        // Metal armrest brackets.
+        box(x, 0.58f, 0.10f, 0.09f, 0.20f, 0.09f, metal);
+
+        // Decorative bronze end caps.
+        box(x, 0.76f, 0.10f, 0.19f, 0.035f, 0.63f, bronze);
+    }
+
+    // Decorative wooden top rail.
+    box(0, 1.00f, -0.24f, 2.72f, 0.065f, 0.11f, bronze);
+
     glPopMatrix();
 }
+
 
 glm::mat3 rotationY(float angle) {
     const float c = std::cos(angle), s = std::sin(angle);
