@@ -9,14 +9,13 @@
 namespace team21 {
 namespace {
 
-constexpr Color foliage{0.32f, 0.43f, 0.24f};
-constexpr Color paleFoliage{0.46f, 0.51f, 0.28f};
+constexpr Color foliage{0.25f, 0.40f, 0.22f};
+constexpr Color paleFoliage{0.42f, 0.52f, 0.27f};
 constexpr Color soil{0.31f, 0.27f, 0.20f};
 constexpr Color water{0.32f, 0.56f, 0.57f};
 constexpr Color palePaving{0.76f, 0.71f, 0.61f};
 constexpr Color borderPaving{0.57f, 0.51f, 0.44f};
-constexpr Color cypressGreen{0.19f, 0.33f, 0.24f};
-constexpr Color flowerYellow{0.80f, 0.58f, 0.23f};
+constexpr Color cypressGreen{0.16f, 0.30f, 0.22f};constexpr Color flowerYellow{0.80f, 0.58f, 0.23f};
 constexpr Color flowerRed{0.56f, 0.29f, 0.31f};
 constexpr Color benchWood{0.43f, 0.28f, 0.16f};
 constexpr float tau = 6.28318531f;
