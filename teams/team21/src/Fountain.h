@@ -9,6 +9,10 @@ namespace team21 {
 inline constexpr float fountainX = -11.5f, fountainZ = 11.0f;
 inline constexpr float basinScale = 1.12f;
 
+// Shared by the modeled nozzle and the animated water in plot-local metres.
+inline constexpr float waterLevel = 0.055f + 0.463f;
+inline constexpr float nozzleHeight = waterLevel + 0.83f + 0.025f + 0.25f + 0.10f + 0.015f + 0.30f + 0.055f;
+
 class Fountain {
 public:
     void reset();

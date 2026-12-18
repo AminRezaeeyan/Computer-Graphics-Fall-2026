@@ -185,15 +185,8 @@ void swayingFlowers(float time, float wind) {
                 const float z = bed.z + side * (bed.depth / 2 - 0.36f);
                 const float sway = 0.055f * wind * std::sin(3 * time - x);
 
-const int colorIndex = (flower + 2) % 3;
-
-const Color petals =
-    colorIndex == 0 ? flowerYellow :
-    colorIndex == 1 ? flowerRed :
-                      flowerCream;
-
-flowerBloom(x, 0.68f, z, 0.15f, 0.12f, 0.16f,
-            petals, sway);
+                constexpr Color petals[] = {flowerYellow, flowerRed, flowerCream};
+                flowerBloom(x, 0.68f, z, 0.15f, 0.12f, 0.16f, petals[(flower + 2) % 3], sway);
             }
         }
     }
@@ -263,7 +256,6 @@ void drawGroundAccents(bool night) {
     glPopAttrib();
 }
 
-
 void pavingRing(float x, float z, float inner, float outer) {
     constexpr int stones = 32;
     constexpr float gap = 0.008f;
@@ -303,8 +295,6 @@ void pavingRing(float x, float z, float inner, float outer) {
 
     glEnd();
 }
-
-
 
 void seatingBay(float side) {
     // Stone platform beneath the bench.
@@ -362,7 +352,6 @@ void seatingBay(float side) {
 
     glPopMatrix();
 }
-
 
 glm::mat3 rotationY(float angle) {
     const float c = std::cos(angle), s = std::sin(angle);
@@ -437,7 +426,6 @@ void revolvedBasin() {
     glEnd();
 }
 
-
 void fountain(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(fountainX, 0.055f, fountainZ);
@@ -463,7 +451,7 @@ void fountain(const Appearance& appearance) {
     }
 
     // Water surface.
-    glTranslatef(0, 0.463f, 0);
+    glTranslatef(0, waterLevel - 0.055f, 0);
     glow(appearance, Accent::water);
     color(water);
     citylab::shapes::disk(2.84f, 32);
@@ -530,11 +518,12 @@ void fountain(const Appearance& appearance) {
         // Upper bowl water.
         color(water);
         glow(appearance, Accent::water);
+        glTranslatef(0, 0.008f, 0);
         citylab::shapes::disk(0.39f, 20);
         glow(appearance, Accent::off);
 
         // Decorative central nozzle.
-        glTranslatef(0, 0.015f, 0);
+        glTranslatef(0, 0.007f, 0);
         color(bronze);
         citylab::shapes::cylinder(0.085f, 0.30f, 10);
 
@@ -546,13 +535,17 @@ void fountain(const Appearance& appearance) {
         glTranslatef(0, 0.055f, 0);
         glow(appearance, Accent::lens);
         color(water);
+        glTranslatef(0, 0.002f, 0);
         citylab::shapes::disk(0.11f, 12);
         glow(appearance, Accent::off);
+    } else {
+        // Keep the outlet at the same height when the detailed bowl is hidden.
+        color(bronze);
+        citylab::shapes::cylinder(0.14f, nozzleHeight - waterLevel - 0.83f, 8);
     }
 
     glPopMatrix();
 }
-
 
 void sundial() {
     pavingRing(sundialX, sundialZ, 1.77f, 2.45f);
@@ -1069,8 +1062,8 @@ void addGardenColliders(citylab::Context& ctx) {
         addCenteredCollider(
             ctx,
             side * 21, 15.5f,
-            0.29f, 1.31f,
-            0, 1.0f
+            0.42f, 1.36f,
+            0, 1.12f
         );
     }
 

@@ -784,7 +784,7 @@ void drawPalace(const Appearance& appearance) {
         box(side * 3.7f, 1.9f, 9.1f, 4.6f, 3.8f, 2, stone);
         box(side * 3.8f, 0.55f, 9.215f, 4.75f, 1.1f, 2, baseStone);
     }
-        // Entrance base and decorative side columns.
+    // Entrance base and decorative side columns.
     box(0, 0.32f, 9.1f, 2.82f, 0.64f, 2.04f, baseStone);
     box(0, 2.2f, 8.24f, 2.75f, 3.2f, 0.04f, metal);
 
@@ -815,7 +815,7 @@ void drawPalace(const Appearance& appearance) {
     box(0, 14.19f, 0, 12.44f, 0.32f, 20.55f, trim);
     box(0, 13.08f, facadeZ, 12.16f, 0.22f, 0.54f, trim);
     glow(appearance, Accent::off);
-        for (float side : {-1.0f, 1.0f}) {
+    for (float side : {-1.0f, 1.0f}) {
         box(side * 4.92f, 6.55f, facadeZ, 0.76f, 13.1f, 0.64f, trim);
 
         // Ground-floor windows.
@@ -829,12 +829,12 @@ void drawPalace(const Appearance& appearance) {
 
             // Vertical stone sides.
             for (float offset : {-0.60f, 0.60f}) {
-                box(x + offset, 7.8f, frameZ,
+                box(x + offset, 8.59f, frameZ,
                     0.13f, 1.58f, 0.17f, baseStone);
             }
 
             // Projecting stone windowsill.
-            box(x, 7.00f, frameZ + 0.015f,
+            box(x, 7.71f, frameZ + 0.07f,
                 1.34f, 0.16f, 0.23f, trim);
         }
 

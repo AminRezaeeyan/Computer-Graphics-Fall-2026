@@ -207,31 +207,31 @@ void pavilion(float x, bool museum, const Appearance& appearance) {
     box(0, wallTop + 0.19f, 0, 14.62f, 0.16f, 9.68f, baseStone);
 
     for (float side : {-1.0f, 1.0f}) {
-    for (float z : {-4.49f, 4.49f}) {
-        box(side * 6.74f, 3.37f, z, 0.50f, 5.99f, 0.36f, trim);
-        box(side * 6.74f, 0.62f, z, 0.69f, 0.32f, 0.51f, baseStone);
+        for (float z : {-4.49f, 4.49f}) {
+            box(side * 6.74f, 3.37f, z, 0.50f, 5.99f, 0.36f, trim);
+            box(side * 6.74f, 0.62f, z, 0.69f, 0.32f, 0.51f, baseStone);
 
-        // Decorative vertical facade pilasters.
-        box(side * 5.55f, 3.35f, z, 0.14f, 5.18f, 0.14f, trim);
+            // Decorative vertical facade pilasters.
+            box(side * 5.55f, 3.35f, z, 0.14f, 5.18f, 0.14f, trim);
 
-        // Small capitals and bases for the pilasters.
-        box(side * 5.55f, 5.98f, z, 0.34f, 0.16f, 0.22f, baseStone);
-        box(side * 5.55f, 0.72f, z, 0.34f, 0.16f, 0.22f, baseStone);
-    }
+            // Small capitals and bases for the pilasters.
+            box(side * 5.55f, 5.98f, z, 0.34f, 0.16f, 0.22f, baseStone);
+            box(side * 5.55f, 0.72f, z, 0.34f, 0.16f, 0.22f, baseStone);
+        }
 
-    for (float y : {0.83f, 3.91f}) {
-        drawStoneOpening(side * 4.57f, y, 4.535f, 0, 1.25f, 0.92f);
-        drawStoneOpening(side * 4.50f, y, -4.535f, 180, 1.14f, 0.92f);
+        for (float y : {0.83f, 3.91f}) {
+            drawStoneOpening(side * 4.57f, y, 4.535f, 0, 1.25f, 0.92f);
+            drawStoneOpening(side * 4.50f, y, -4.535f, 180, 1.14f, 0.92f);
 
-        for (float z : {-2.17f, 2.17f}) {
-            drawStoneOpening(side * 7.035f, y, z, side * 90, 1.06f, 0.92f);
+            for (float z : {-2.17f, 2.17f}) {
+                drawStoneOpening(side * 7.035f, y, z, side * 90, 1.06f, 0.92f);
+            }
+        }
+
+        for (float y : {0.77f, 2.04f, 3.86f, 5.13f}) {
+            box(side * 6.74f, y, 4.70f, 0.68f, 0.15f, 0.13f, baseStone);
         }
     }
-
-    for (float y : {0.77f, 2.04f, 3.86f, 5.13f}) {
-        box(side * 6.74f, y, 4.70f, 0.68f, 0.15f, 0.13f, baseStone);
-    }
-}
     pavilionRoof();
     entrance(museum, appearance);
     if (museum) museumLantern();

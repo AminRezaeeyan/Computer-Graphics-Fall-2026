@@ -7,7 +7,6 @@
 namespace team21 {
 namespace {
 constexpr float tau = 6.28318531f;
-constexpr float waterLevel = 0.518f;
 constexpr float gravity = 9.81f;
 constexpr float drag = 0.12f;
 constexpr float rippleLife = 0.64f;
@@ -25,8 +24,8 @@ void Fountain::shapeStreams(glm::vec3 acceleration) {
     for (int jet = 0; jet < static_cast<int>(streams.size()); ++jet) {
         const float angle = (jet - 1) * tau / 8;
         const glm::vec3 radial{std::cos(angle), 0, std::sin(angle)};
-        const auto start = jet == 0 ? glm::vec3{0, 1.39f, 0} :
-                                      2.58f * radial + glm::vec3{0, 0.57f, 0};
+        const auto start = jet == 0 ? glm::vec3{0, nozzleHeight, 0} :
+                                      2.58f * radial + glm::vec3{0, waterLevel + 0.052f, 0};
         auto& stream = streams[jet];
         for (int j = 0; j < static_cast<int>(stream.size()); ++j) {
             const float age = j * (jet == 0 ? 0.70f : 1.25f) / (stream.size() - 1);
@@ -55,8 +54,8 @@ void Fountain::emit(Drop& drop, int jet) {
     const float angle = central ? random(0, tau) : (jet - 1) * tau / 8;
     const glm::vec3 radial{std::cos(angle), 0, std::sin(angle)};
     const float vertical = launchSpeed(jet, time);
-    drop.position = central ? glm::vec3{0, 1.39f, 0} : radial * 2.58f;
-    if (!central) drop.position.y = 0.59f;
+    drop.position = central ? glm::vec3{0, nozzleHeight, 0} : radial * 2.58f;
+    if (!central) drop.position.y = waterLevel + 0.052f;
     drop.velocity = radial * (central ? random(0.82f, 1.22f) : random(-1.32f, -1.16f));
     drop.velocity += glm::vec3{random(-0.09f, 0.09f), vertical + random(-0.16f, 0.16f),
                                random(-0.09f, 0.09f)};
