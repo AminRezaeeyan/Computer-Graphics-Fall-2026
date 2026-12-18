@@ -793,11 +793,30 @@ void drawPalace(const Appearance& appearance) {
     box(0, 14.19f, 0, 12.44f, 0.32f, 20.55f, trim);
     box(0, 13.08f, facadeZ, 12.16f, 0.22f, 0.54f, trim);
     glow(appearance, Accent::off);
-    for (float side : {-1.0f, 1.0f}) {
+        for (float side : {-1.0f, 1.0f}) {
         box(side * 4.92f, 6.55f, facadeZ, 0.76f, 13.1f, 0.64f, trim);
+
+        // Ground-floor windows.
         opening(side * 3.34f, 1.18f, facadeZ + 0.03f, 0, 1.03f, 1.12f);
-        opening(side * 3.05f, 7.8f, facadeZ + 0.03f, 0, 1.07f, 1.45f);
-        opening(side * 1.40f, 7.8f, facadeZ + 0.03f, 0, 1.07f, 1.45f);
+
+        // Upper-floor windows with decorative stone surrounds.
+        for (float x : {side * 3.05f, side * 1.40f}) {
+            opening(x, 7.8f, facadeZ + 0.03f, 0, 1.07f, 1.45f);
+
+            const float frameZ = facadeZ + 0.15f;
+
+            // Vertical stone sides.
+            for (float offset : {-0.60f, 0.60f}) {
+                box(x + offset, 7.8f, frameZ,
+                    0.13f, 1.58f, 0.17f, baseStone);
+            }
+
+            // Projecting stone windowsill.
+            box(x, 7.00f, frameZ + 0.015f,
+                1.34f, 0.16f, 0.23f, trim);
+        }
+
+        // Rear-facing windows.
         opening(side * 2.8f, 7.8f, -facadeZ - 0.03f, 180, 1.14f, 1.2f);
     }
     for (int step = 0; step < 4; ++step) {
