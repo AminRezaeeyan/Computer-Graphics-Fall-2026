@@ -13,8 +13,9 @@ struct PalaceDoors {
     float progress = 1;
 
     void reverse() {
+        constexpr float openDegrees = 85;
         start = angle;
-        target = target == 0 ? 85 : 0;
+        target = target == 0 ? openDegrees : 0;
         progress = 0;
     }
 

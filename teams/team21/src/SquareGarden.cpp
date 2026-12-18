@@ -895,7 +895,7 @@ void GardenMotion::draw(float time, float wind, const Appearance& appearance) co
             glRotatef(side * -90, 0, 1, 0);
             glScalef(1, z == 8 ? 0.93f : 1.0f, 1);
             const float phase = tau * time / lanternPeriodSeconds + index++ * tau / 6;
-            const float angle = lanternSwayDegrees * wind * std::sin(phase);
+            const float angle = lanternSwayDegrees * std::sin(phase);
             plazaLamp(appearance, angle);
             glPopMatrix();
         }

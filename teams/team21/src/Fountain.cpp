@@ -13,9 +13,11 @@ constexpr float rippleLife = 0.64f;
 }
 
 float Fountain::launchSpeed(int jet, float launchTime) const {
-    constexpr float period = 4;
+    constexpr float period = 4;  // seconds
+    constexpr float centerSpeed = 8.25f, centerPulse = 0.32f;  // m/s
+    constexpr float outerSpeed = 4.9f, outerPulse = 1.1f;      // m/s
     const float pulse = std::sin(tau * launchTime / period + pattern * jet * tau / 8);
-    return jet == 0 ? 8.25f + 0.32f * pulse : 4.9f + 1.1f * pulse;
+    return jet == 0 ? centerSpeed + centerPulse * pulse : outerSpeed + outerPulse * pulse;
 }
 
 // A continuous core connects each nozzle to its spray. Older sections

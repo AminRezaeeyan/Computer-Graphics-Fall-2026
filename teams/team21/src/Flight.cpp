@@ -112,6 +112,9 @@ void Flight::reset() {
 }
 
 void Flight::update(float dt) {
+    constexpr float wingBeatsHz = 3.6f, birdOffsetRad = 1.9f, wristLagRad = 1.1f;
+    constexpr float shoulderSwingDeg = 36, wristSwingDeg = 25, restDeg = 8;
+    constexpr float bankCenterDeg = 17, bankSwingDeg = 9;
     const float length = samples.back().distance;
     time += dt;
     distance = std::fmod(distance + speed * dt, length);
@@ -130,11 +133,11 @@ void Flight::update(float dt) {
         bird.yaw = glm::degrees(std::atan2(forward.x, forward.z));
         bird.pitch = -glm::degrees(std::asin(forward.y));
         const float cycle = tau * travel / length;
-        bird.bank = 17 + 9 * std::cos(3 * cycle);
-        const float beat = tau * 3.6f * time + i * 1.9f;
+        bird.bank = bankCenterDeg + bankSwingDeg * std::cos(3 * cycle);
+        const float beat = tau * wingBeatsHz * time + i * birdOffsetRad;
         const float flap = ease(std::clamp((std::sin(2 * cycle + i) + 0.65f) / 0.8f, 0.0f, 1.0f));
-        bird.shoulder = 8 + flap * 36 * std::sin(beat);
-        bird.wrist = -8 + flap * 25 * std::sin(beat - 1.1f);
+        bird.shoulder = restDeg + flap * shoulderSwingDeg * std::sin(beat);
+        bird.wrist = -restDeg + flap * wristSwingDeg * std::sin(beat - wristLagRad);
     }
 }
 

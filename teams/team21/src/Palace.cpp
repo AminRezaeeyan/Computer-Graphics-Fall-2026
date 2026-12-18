@@ -675,7 +675,8 @@ void flagCloth(float time, float wind) {
             const float a = static_cast<float>(panel) / panels;
             const float b = static_cast<float>(panel + 1) / panels;
             const auto point = [&](float u, float height) {
-                const float phase = u * 2.8f * pi - 5.2f * time;
+                constexpr float waveRadPerSecond = 5.2f;
+                const float phase = u * 2.8f * pi - waveRadPerSecond * time;
                 const float wave = std::sin(phase) + 0.23f * std::sin(2 * phase + time);
                 return glm::vec3{u * width, height - u * (0.24f + 0.09f * std::cos(phase)),
                                  u * wind * 0.42f * wave};
@@ -753,6 +754,7 @@ void drawFlag(float time, float wind) {
 }
 
 void drawClockHands(float seconds) {
+    constexpr float hourDegPerSec = 1.0f / 120, minuteDegPerSec = 0.1f, secondDegPerSec = 6;
     constexpr Color ink{0.095f, 0.085f, 0.070f};
     glPushMatrix();
     glTranslatef(0, clockHeight, palaceZ + towerDepth);
@@ -760,9 +762,9 @@ void drawClockHands(float seconds) {
         glPushMatrix();
         glRotatef(90.0f * face, 0, 1, 0);
         glTranslatef(0, 0, towerHalfWidth + 0.215f);
-        clockHand(1.00f, 0.098f, -seconds / 120, 0.073f, ink);
-        clockHand(1.36f, 0.072f, -std::fmod(seconds, 3600.0f) / 10, 0.089f, ink);
-        clockHand(1.49f, 0.034f, -std::fmod(seconds, 60.0f) * 6, 0.108f, {0.65f, 0.06f, 0.04f});
+        clockHand(1.00f, 0.098f, -seconds * hourDegPerSec, 0.073f, ink);
+        clockHand(1.36f, 0.072f, -std::fmod(seconds, 3600.0f) * minuteDegPerSec, 0.089f, ink);
+        clockHand(1.49f, 0.034f, -std::fmod(seconds, 60.0f) * secondDegPerSec, 0.108f, {0.65f, 0.06f, 0.04f});
         glPopMatrix();
     }
     glPopMatrix();
