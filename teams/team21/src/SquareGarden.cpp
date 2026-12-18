@@ -263,24 +263,47 @@ void drawGroundAccents(bool night) {
     glPopAttrib();
 }
 
+
 void pavingRing(float x, float z, float inner, float outer) {
-    constexpr int stones = 24;
-    constexpr float y = 0.069f;
+    constexpr int stones = 32;
+    constexpr float gap = 0.008f;
+
+    const float middle = (inner + outer) * 0.5f;
+
     glNormal3f(0, 1, 0);
     glBegin(GL_QUADS);
-    for (int stoneIndex = 0; stoneIndex < stones; ++stoneIndex) {
-        const float start = tau * stoneIndex / stones + 0.009f;
-        const float end = tau * (stoneIndex + 1) / stones - 0.009f;
-        const float ax = std::cos(start), az = std::sin(start);
-        const float bx = std::cos(end), bz = std::sin(end);
-        color(stoneIndex % 3 == 0 ? borderPaving : palePaving);
-        glVertex3f(x + inner * ax, y, z + inner * az);
-        glVertex3f(x + inner * bx, y, z + inner * bz);
-        glVertex3f(x + outer * bx, y, z + outer * bz);
-        glVertex3f(x + outer * ax, y, z + outer * az);
+
+    // Two decorative bands with alternating stone colors.
+    for (int band = 0; band < 2; ++band) {
+        const float bandInner = band == 0 ? inner : middle;
+        const float bandOuter = band == 0 ? middle : outer;
+        const float y = band == 0 ? 0.073f : 0.069f;
+
+        for (int i = 0; i < stones; ++i) {
+            const float start = tau * i / stones + gap;
+            const float end = tau * (i + 1) / stones - gap;
+
+            const float ax = std::cos(start);
+            const float az = std::sin(start);
+            const float bx = std::cos(end);
+            const float bz = std::sin(end);
+
+            if (band == 0) {
+                color(i % 4 == 0 ? borderPaving : palePaving);
+            } else {
+                color(i % 4 == 0 ? baseStone : stone);
+            }
+
+            glVertex3f(x + bandInner * ax, y, z + bandInner * az);
+            glVertex3f(x + bandInner * bx, y, z + bandInner * bz);
+            glVertex3f(x + bandOuter * bx, y, z + bandOuter * bz);
+            glVertex3f(x + bandOuter * ax, y, z + bandOuter * az);
+        }
     }
+
     glEnd();
 }
+
 
 void seatingBay(float side) {
     rectangle(side * 19.9f, 0.073f, 15.5f, 6.5f, 6.85f, borderPaving);
