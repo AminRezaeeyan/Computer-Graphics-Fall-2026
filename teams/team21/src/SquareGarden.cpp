@@ -378,52 +378,122 @@ void revolvedBasin() {
     glEnd();
 }
 
+
 void fountain(const Appearance& appearance) {
     glPushMatrix();
     glTranslatef(fountainX, 0.055f, fountainZ);
     glScalef(basinScale, 1, basinScale);
+
+    // Main fountain basin.
     if (appearance.distant) {
         color(baseStone);
         citylab::shapes::cylinder(3.22f, 0.34f, 20, false);
+
         glTranslatef(0, 0.34f, 0);
         color(trim);
         citylab::shapes::cylinder(3.12f, 0.12f, 20);
         glTranslatef(0, -0.34f, 0);
     } else {
         revolvedBasin();
+
+        // Decorative bronze ring around the basin rim.
+        glTranslatef(0, 0.67f, 0);
+        color(bronze);
+        citylab::shapes::torus(3.07f, 0.045f, 32, 6);
+        glTranslatef(0, -0.67f, 0);
     }
+
+    // Water surface.
     glTranslatef(0, 0.463f, 0);
     glow(appearance, Accent::water);
     color(water);
-    citylab::shapes::disk(2.84f, 24);
+    citylab::shapes::disk(2.84f, 32);
     glow(appearance, Accent::off);
+
+    // Small decorative lights around the water.
     for (int i = 0; !appearance.distant && i < 8; ++i) {
         const float angle = tau * i / 8;
+
         glPushMatrix();
-        glTranslatef(2.58f / basinScale * std::cos(angle), 0, 2.58f / basinScale * std::sin(angle));
+        glTranslatef(
+            2.58f / basinScale * std::cos(angle),
+            0,
+            2.58f / basinScale * std::sin(angle)
+        );
+
         color(bronze);
-        citylab::shapes::cylinder(0.11f, 0.052f, 6, false);
+        citylab::shapes::cylinder(0.11f, 0.052f, 8, false);
+
         glow(appearance, Accent::lens);
         glTranslatef(0, 0.052f, 0);
         color(trim);
-        citylab::shapes::disk(0.11f, 6);
+        citylab::shapes::disk(0.11f, 8);
         glow(appearance, Accent::off);
+
         glPopMatrix();
     }
+
+    // Main central column.
     color(stone);
-    citylab::shapes::cylinder(0.52f, 0.81f, 12);
+    citylab::shapes::cylinder(0.52f, 0.81f, 16);
+
     glTranslatef(0, 0.70f, 0);
     color(baseStone);
-    citylab::shapes::cylinder(0.84f, 0.13f, 14);
+    citylab::shapes::cylinder(0.84f, 0.13f, 16);
+
     glTranslatef(0, 0.13f, 0);
     color(trim);
-    if (!appearance.distant) citylab::shapes::torus(0.73f, 0.13f, 16, 5);
+    if (!appearance.distant) {
+        citylab::shapes::torus(0.73f, 0.13f, 24, 6);
+    }
+
+    // Water on the upper platform.
     color(water);
     glow(appearance, Accent::water);
-    citylab::shapes::cylinder(0.68f, 0.025f, 14);
+    citylab::shapes::cylinder(0.68f, 0.025f, 20);
     glow(appearance, Accent::off);
+
+    if (!appearance.distant) {
+        // Raised upper tier.
+        glTranslatef(0, 0.025f, 0);
+        color(bronze);
+        citylab::shapes::cylinder(0.16f, 0.25f, 12);
+
+        glTranslatef(0, 0.25f, 0);
+        color(baseStone);
+        citylab::shapes::cylinder(0.49f, 0.10f, 20);
+
+        // Upper bowl rim.
+        glTranslatef(0, 0.10f, 0);
+        color(trim);
+        citylab::shapes::torus(0.43f, 0.045f, 24, 6);
+
+        // Upper bowl water.
+        color(water);
+        glow(appearance, Accent::water);
+        citylab::shapes::disk(0.39f, 20);
+        glow(appearance, Accent::off);
+
+        // Decorative central nozzle.
+        glTranslatef(0, 0.015f, 0);
+        color(bronze);
+        citylab::shapes::cylinder(0.085f, 0.30f, 10);
+
+        glTranslatef(0, 0.30f, 0);
+        color(trim);
+        citylab::shapes::cylinder(0.14f, 0.055f, 10);
+
+        // Small luminous cap.
+        glTranslatef(0, 0.055f, 0);
+        glow(appearance, Accent::lens);
+        color(water);
+        citylab::shapes::disk(0.11f, 12);
+        glow(appearance, Accent::off);
+    }
+
     glPopMatrix();
 }
+
 
 void sundial() {
     pavingRing(sundialX, sundialZ, 1.77f, 2.45f);
