@@ -14,7 +14,7 @@ namespace {
 constexpr float pavilionX = 25.0f;
 constexpr float pavilionZ = 27.0f;
 constexpr Color cedar{0.42f, 0.26f, 0.17f};
-constexpr Color copper{0.27f, 0.43f, 0.41f};
+constexpr Color copper{0.52f, 0.34f, 0.22f};
 
 void museumLid() {
     // Chamfer the front edge of the display lid in its own coordinates.
@@ -87,8 +87,8 @@ void serviceDoor() {
     glPopMatrix();
 }
 
-constexpr Color zinc{0.42f, 0.46f, 0.50f};
-constexpr Color roofJoint{0.29f, 0.33f, 0.35f};
+constexpr Color zinc{0.34f, 0.39f, 0.44f};
+constexpr Color roofJoint{0.23f, 0.27f, 0.31f};
 constexpr float wallTop = 6.56f;
 constexpr float roofRise = 1.55f;
 
