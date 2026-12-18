@@ -15,8 +15,10 @@ constexpr Color soil{0.31f, 0.27f, 0.20f};
 constexpr Color water{0.32f, 0.56f, 0.57f};
 constexpr Color palePaving{0.76f, 0.71f, 0.61f};
 constexpr Color borderPaving{0.57f, 0.51f, 0.44f};
-constexpr Color cypressGreen{0.16f, 0.30f, 0.22f};constexpr Color flowerYellow{0.80f, 0.58f, 0.23f};
+constexpr Color cypressGreen{0.16f, 0.30f, 0.22f};
+constexpr Color flowerYellow{0.80f, 0.58f, 0.23f};
 constexpr Color flowerRed{0.56f, 0.29f, 0.31f};
+constexpr Color flowerCream{0.88f, 0.78f, 0.58f};
 constexpr Color benchWood{0.43f, 0.28f, 0.16f};
 constexpr float tau = 6.28318531f;
 constexpr int basinSlices = 24;
@@ -131,8 +133,16 @@ void swayingFlowers(float time, float wind) {
                 const float x = bed.x + flower * bed.width / 7;
                 const float z = bed.z + side * (bed.depth / 2 - 0.36f);
                 const float sway = 0.055f * wind * std::sin(3 * time - x);
-                flowerBloom(x, 0.68f, z, 0.15f, 0.12f, 0.16f,
-                            flower % 2 == 0 ? flowerYellow : flowerRed, sway);
+
+const int colorIndex = (flower + 2) % 3;
+
+const Color petals =
+    colorIndex == 0 ? flowerYellow :
+    colorIndex == 1 ? flowerRed :
+                      flowerCream;
+
+flowerBloom(x, 0.68f, z, 0.15f, 0.12f, 0.16f,
+            petals, sway);
             }
         }
     }
@@ -432,11 +442,18 @@ for (int ring = 1; ring <= 3; ++ring) {
         const float a = 0.39f * ring * std::cos(angle);
         const float b = 0.39f * ring * std::sin(angle);
 
-        flowerBloom(
-            a, 0.06f, b,
-            0.16f, 0.12f, 0.21f,
-            (flower + ring) % 3 == 0 ? flowerYellow : flowerRed
-        );
+        const int colorIndex = (flower + ring) % 3;
+
+const Color petals =
+    colorIndex == 0 ? flowerYellow :
+    colorIndex == 1 ? flowerRed :
+                      flowerCream;
+
+flowerBloom(
+    a, 0.06f, b,
+    0.16f, 0.12f, 0.21f,
+    petals
+);
     }
 }
 
