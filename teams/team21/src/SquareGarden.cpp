@@ -105,19 +105,70 @@ void flowerBloom(float x, float baseY, float z,
 }
 
 void planter(const Bed& bed, bool distant) {
+    // Main stone body and raised top rim.
     box(bed.x, 0.28f, bed.z, bed.width, 0.56f, bed.depth, baseStone);
     box(bed.x, 0.56f, bed.z, bed.width + 0.13f, 0.12f, bed.depth + 0.13f, trim);
-    rectangle(bed.x, 0.625f, bed.z, bed.width - 0.35f, bed.depth - 0.35f, soil);
+
+    // Decorative stone panels on the longer sides.
+    if (!distant) {
+        if (bed.width >= bed.depth) {
+            for (float side : {-1.0f, 1.0f}) {
+                const float faceZ = bed.z + side * (bed.depth / 2 + 0.023f);
+
+                box(bed.x, 0.30f, faceZ,
+                    bed.width * 0.58f, 0.27f, 0.045f, borderPaving);
+
+                box(bed.x, 0.30f, faceZ + side * 0.006f,
+                    bed.width * 0.46f, 0.13f, 0.055f, palePaving);
+            }
+        } else {
+            for (float side : {-1.0f, 1.0f}) {
+                const float faceX = bed.x + side * (bed.width / 2 + 0.023f);
+
+                box(faceX, 0.30f, bed.z,
+                    0.045f, 0.27f, bed.depth * 0.58f, borderPaving);
+
+                box(faceX + side * 0.006f, 0.30f, bed.z,
+                    0.055f, 0.13f, bed.depth * 0.46f, palePaving);
+            }
+        }
+
+        // Raised decorative corner stones.
+        for (float sx : {-1.0f, 1.0f}) {
+            for (float sz : {-1.0f, 1.0f}) {
+                box(
+                    bed.x + sx * (bed.width / 2 - 0.18f),
+                    0.66f,
+                    bed.z + sz * (bed.depth / 2 - 0.18f),
+                    0.34f, 0.16f, 0.34f,
+                    baseStone
+                );
+            }
+        }
+    }
+
+    rectangle(bed.x, 0.625f, bed.z,
+              bed.width - 0.35f, bed.depth - 0.35f, soil);
+
     if (distant) {
-        box(bed.x, 0.85f, bed.z, bed.width - 0.6f, 0.53f, 1.04f, foliage);
+        box(bed.x, 0.85f, bed.z,
+            bed.width - 0.6f, 0.53f, 1.04f, foliage);
         return;
     }
+
     for (int plant = -1; plant <= 1; ++plant) {
         if (plant == 0 && bed.hasTree) continue;
+
         const float spread = 0.27f * bed.width * plant;
+
         glPushMatrix();
         glTranslatef(bed.x + spread, 0.95f, bed.z);
-        glScalef(bed.width >= 7 ? 1.48f : 0.20f * bed.width, plant == 0 ? 1.15f : 0.73f, 0.62f);
+        glScalef(
+            bed.width >= 7 ? 1.48f : 0.20f * bed.width,
+            plant == 0 ? 1.15f : 0.73f,
+            0.62f
+        );
+
         color(plant == 0 ? paleFoliage : foliage);
         shrubCanopy();
         glPopMatrix();
